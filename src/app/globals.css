@@ -1749,6 +1749,10 @@ main:focus {
   box-shadow: var(--shadow-sm);
 }
 
+.google-gate__btn.btn--full {
+  width: 100%;
+}
+
 .google-gate__btn:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
   border-color: var(--color-primary);

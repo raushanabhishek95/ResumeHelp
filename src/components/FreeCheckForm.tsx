@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ConsentCheckboxes } from "@/components/ConsentCheckboxes";
 import { ResumeUploader } from "@/components/ResumeUploader";
 import {
@@ -20,7 +20,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { uploadResumeToSignedUrl } from "@/lib/upload-client";
 
 const PDF_DOCX_EXTENSIONS: readonly AllowedExtension[] = [".pdf", ".docx"];
-const DRAFT_STORAGE_KEY = "rh_free_check_draft_v1";
 
 interface FreeCheckFormProps {
   initialAuth: FreeCheckAuthSummary;
@@ -98,36 +97,6 @@ export function FreeCheckForm({
   const cachedReportsRef = useRef<Map<string, ResumeAnalysisReport>>(new Map());
   const reportTopRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    try {
-      const savedRaw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
-      if (!savedRaw) return;
-      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
-      const draft = JSON.parse(savedRaw) as {
-        fullName?: string;
-        email?: string;
-        whatsappNumber?: string;
-        targetJobRole?: string;
-        additionalNotes?: string;
-        infoConsent?: boolean;
-        privacyConsent?: boolean;
-      };
-      if (draft.fullName) setFullName(draft.fullName);
-      if (draft.email) setEmail(draft.email);
-      if (draft.whatsappNumber) setWhatsappNumber(draft.whatsappNumber);
-      if (draft.targetJobRole) setTargetJobRole(draft.targetJobRole);
-      if (draft.additionalNotes) setAdditionalNotes(draft.additionalNotes);
-      if (typeof draft.infoConsent === "boolean") {
-        setInfoConsent(draft.infoConsent);
-      }
-      if (typeof draft.privacyConsent === "boolean") {
-        setPrivacyConsent(draft.privacyConsent);
-      }
-    } catch {
-      // Ignore storage parsing errors
-    }
-  }, []);
-
   const isGoogleSignedIn = authState.status === "authenticated";
   const remainingToday = authState.usage.remainingToday;
   const limitReached = isGoogleSignedIn && remainingToday <= 0;
@@ -136,23 +105,6 @@ export function FreeCheckForm({
     if (authBusy || submitting) return;
     setFormError("");
     setAuthBusy(true);
-
-    try {
-      window.sessionStorage.setItem(
-        DRAFT_STORAGE_KEY,
-        JSON.stringify({
-          fullName,
-          email,
-          whatsappNumber,
-          targetJobRole,
-          additionalNotes,
-          infoConsent,
-          privacyConsent,
-        })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
 
     try {
       const supabase = createSupabaseBrowserClient();
@@ -593,168 +545,23 @@ export function FreeCheckForm({
 
   return (
     <div className="free-check-workspace">
-      <form className="card form-card" onSubmit={handleSubmit} noValidate>
-      {formError && (
-        <div className="form-error-banner" role="alert">
-          {formError}
-        </div>
-      )}
+      {!isGoogleSignedIn ? (
+        <div className="card form-card">
+          {formError && (
+            <div className="form-error-banner" role="alert">
+              {formError}
+            </div>
+          )}
 
-      <div className="form-section">
-        <h2 className="form-section__title">1. Your Details</h2>
-        <div className="form-grid form-grid--2">
-          <div className="field">
-            <label htmlFor="free-full-name" className="field__label">
-              Full Name <span className="field__required">*</span>
-            </label>
-            <input
-              id="free-full-name"
-              type="text"
-              className={`field__input ${
-                errors.full_name ? "field__input--error" : ""
-              }`}
-              placeholder="e.g. Ananya Sharma"
-              value={fullName}
-              disabled={submitting}
-              onChange={(e) => {
-                setFullName(e.target.value);
-                if (errors.full_name) {
-                  setErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.full_name;
-                    return next;
-                  });
-                }
-              }}
-              required
-            />
-            {errors.full_name && (
-              <p className="field__error">{errors.full_name}</p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="free-email" className="field__label">
-              Email Address <span className="field__required">*</span>
-            </label>
-            <input
-              id="free-email"
-              type="email"
-              className={`field__input ${
-                errors.email ? "field__input--error" : ""
-              }`}
-              placeholder="you@example.com"
-              value={email}
-              disabled={submitting}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (errors.email) {
-                  setErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.email;
-                    return next;
-                  });
-                }
-              }}
-              required
-            />
-            {errors.email && <p className="field__error">{errors.email}</p>}
-          </div>
-
-          <div className="field">
-            <label htmlFor="free-whatsapp" className="field__label">
-              WhatsApp Number <span className="field__required">*</span>
-            </label>
-            <input
-              id="free-whatsapp"
-              type="tel"
-              className={`field__input ${
-                errors.whatsapp_number ? "field__input--error" : ""
-              }`}
-              placeholder="+91 98765 43210"
-              value={whatsappNumber}
-              disabled={submitting}
-              onChange={(e) => {
-                setWhatsappNumber(e.target.value);
-                if (errors.whatsapp_number) {
-                  setErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.whatsapp_number;
-                    return next;
-                  });
-                }
-              }}
-              required
-            />
-            {errors.whatsapp_number && (
-              <p className="field__error">{errors.whatsapp_number}</p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="free-target-role" className="field__label">
-              Target Job Role / Industry <span className="field__required">*</span>
-            </label>
-            <input
-              id="free-target-role"
-              type="text"
-              className={`field__input ${
-                errors.target_job_role ? "field__input--error" : ""
-              }`}
-              placeholder="e.g. Software Developer, Data Analyst, Business Analyst"
-              value={targetJobRole}
-              disabled={submitting}
-              onChange={(e) => {
-                setTargetJobRole(e.target.value);
-                if (errors.target_job_role) {
-                  setErrors((prev) => {
-                    const next = { ...prev };
-                    delete next.target_job_role;
-                    return next;
-                  });
-                }
-              }}
-              maxLength={140}
-              required
-            />
-            {errors.target_job_role && (
-              <p className="field__error">{errors.target_job_role}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="field" style={{ marginTop: "1rem" }}>
-          <label htmlFor="free-notes" className="field__label">
-            Additional Notes (Optional)
-          </label>
-          <textarea
-            id="free-notes"
-            className="field__textarea"
-            placeholder="Share specific roles, skills, or sections you want highlighted."
-            value={additionalNotes}
-            disabled={submitting}
-            onChange={(e) => setAdditionalNotes(e.target.value)}
-            maxLength={2000}
-          />
-        </div>
-      </div>
-
-      <div className="form-section">
-        <h2 className="form-section__title">
-          2. Verify with Google &amp; Upload Resume{" "}
-          <span className="field__required">*</span>
-        </h2>
-
-        {!isGoogleSignedIn ? (
           <div className="google-gate">
             <div className="google-gate__copy">
               <p className="google-gate__title">
-                Sign in with your Google account to upload &amp; check your resume
+                Sign in with your Google account to proceed
               </p>
               <p className="field__hint">
                 {authState.status === "wrong_provider" && authState.email
-                  ? `You are currently signed in as ${authState.email}. Please sign in with Google to use the free resume check (up to ${authState.usage.limit} checks per day per Google account).`
-                  : `Each Google account can run up to ${authState.usage.limit} free resume checks per day so this tool stays free for students.`}
+                  ? `You are currently signed in as ${authState.email}. Please sign in with a Google account to access the free resume check (up to ${authState.usage.limit} checks per day per Google account).`
+                  : `Each Google account gets up to ${authState.usage.limit} free AI resume checks per day. Sign in once with Google to open the form and upload your resume.`}
               </p>
             </div>
             <button
@@ -769,145 +576,297 @@ export function FreeCheckForm({
               </span>
             </button>
           </div>
-        ) : (
-          <>
-            <div className="google-session-bar">
-              <div className="google-session-bar__info">
-                <GoogleMark />
-                <span className="google-session-bar__email">
-                  {authState.email}
-                </span>
-                <span
-                  className={`badge ${
-                    remainingToday > 0 ? "badge--accent" : ""
-                  }`}
-                >
-                  {remainingToday > 0
-                    ? `${remainingToday} of ${authState.usage.limit} free checks left today`
-                    : `Daily limit reached (2 of ${authState.usage.limit} used)`}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={handleSignOut}
-                disabled={authBusy || submitting}
-              >
-                {authBusy ? "Signing out..." : "Switch account"}
-              </button>
+        </div>
+      ) : (
+        <form className="card form-card" onSubmit={handleSubmit} noValidate>
+          {formError && (
+            <div className="form-error-banner" role="alert">
+              {formError}
             </div>
+          )}
 
-            {limitReached ? (
-              <div className="notice notice--primary">
-                <p>
-                  You have used both free resume checks for today on this Google
-                  account. Your daily limit resets tomorrow (12:00 AM IST), or
-                  you can order a professionally prepared resume anytime.
-                </p>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "0.75rem",
-                    marginTop: "0.875rem",
-                  }}
+          <div className="google-session-bar">
+            <div className="google-session-bar__info">
+              <GoogleMark />
+              <span className="google-session-bar__email">
+                {authState.email}
+              </span>
+              <span
+                className={`badge ${
+                  remainingToday > 0 ? "badge--accent" : ""
+                }`}
+              >
+                {remainingToday > 0
+                  ? `${remainingToday} of ${authState.usage.limit} free checks left today`
+                  : `Daily limit reached (2 of ${authState.usage.limit} used)`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={handleSignOut}
+              disabled={authBusy || submitting}
+            >
+              {authBusy ? "Signing out..." : "Switch account"}
+            </button>
+          </div>
+
+          {limitReached ? (
+            <div className="notice notice--primary">
+              <p>
+                You have used both free resume checks for today on this Google
+                account. Your daily limit resets tomorrow (12:00 AM IST), or
+                you can order a professionally prepared resume anytime.
+              </p>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "0.75rem",
+                  marginTop: "0.875rem",
+                }}
+              >
+                <Link
+                  href="/order?plan=standard"
+                  className="btn btn--primary btn--sm"
                 >
-                  <Link
-                    href="/order?plan=standard"
-                    className="btn btn--primary btn--sm"
-                  >
-                    Get Standard - ₹249
-                  </Link>
-                  <Link
-                    href="/order?plan=premium"
-                    className="btn btn--secondary btn--sm"
-                  >
-                    Get Premium - ₹699
-                  </Link>
+                  Get Standard - ₹249
+                </Link>
+                <Link
+                  href="/order?plan=premium"
+                  className="btn btn--secondary btn--sm"
+                >
+                  Get Premium - ₹699
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="form-section">
+                <h2 className="form-section__title">1. Your Details</h2>
+                <div className="form-grid form-grid--2">
+                  <div className="field">
+                    <label htmlFor="free-full-name" className="field__label">
+                      Full Name <span className="field__required">*</span>
+                    </label>
+                    <input
+                      id="free-full-name"
+                      type="text"
+                      className={`field__input ${
+                        errors.full_name ? "field__input--error" : ""
+                      }`}
+                      placeholder="e.g. Ananya Sharma"
+                      value={fullName}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        if (errors.full_name) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.full_name;
+                            return next;
+                          });
+                        }
+                      }}
+                      required
+                    />
+                    {errors.full_name && (
+                      <p className="field__error">{errors.full_name}</p>
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="free-email" className="field__label">
+                      Email Address <span className="field__required">*</span>
+                    </label>
+                    <input
+                      id="free-email"
+                      type="email"
+                      className={`field__input ${
+                        errors.email ? "field__input--error" : ""
+                      }`}
+                      placeholder="you@example.com"
+                      value={email}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (errors.email) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.email;
+                            return next;
+                          });
+                        }
+                      }}
+                      required
+                    />
+                    {errors.email && (
+                      <p className="field__error">{errors.email}</p>
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="free-whatsapp" className="field__label">
+                      WhatsApp Number <span className="field__required">*</span>
+                    </label>
+                    <input
+                      id="free-whatsapp"
+                      type="tel"
+                      className={`field__input ${
+                        errors.whatsapp_number ? "field__input--error" : ""
+                      }`}
+                      placeholder="+91 98765 43210"
+                      value={whatsappNumber}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setWhatsappNumber(e.target.value);
+                        if (errors.whatsapp_number) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.whatsapp_number;
+                            return next;
+                          });
+                        }
+                      }}
+                      required
+                    />
+                    {errors.whatsapp_number && (
+                      <p className="field__error">{errors.whatsapp_number}</p>
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="free-target-role" className="field__label">
+                      Target Job Role / Industry{" "}
+                      <span className="field__required">*</span>
+                    </label>
+                    <input
+                      id="free-target-role"
+                      type="text"
+                      className={`field__input ${
+                        errors.target_job_role ? "field__input--error" : ""
+                      }`}
+                      placeholder="e.g. Software Developer, Data Analyst, Business Analyst"
+                      value={targetJobRole}
+                      disabled={submitting}
+                      onChange={(e) => {
+                        setTargetJobRole(e.target.value);
+                        if (errors.target_job_role) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.target_job_role;
+                            return next;
+                          });
+                        }
+                      }}
+                      maxLength={140}
+                      required
+                    />
+                    {errors.target_job_role && (
+                      <p className="field__error">{errors.target_job_role}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="field" style={{ marginTop: "1rem" }}>
+                  <label htmlFor="free-notes" className="field__label">
+                    Additional Notes (Optional)
+                  </label>
+                  <textarea
+                    id="free-notes"
+                    className="field__textarea"
+                    placeholder="Share specific roles, skills, or sections you want highlighted."
+                    value={additionalNotes}
+                    disabled={submitting}
+                    onChange={(e) => setAdditionalNotes(e.target.value)}
+                    maxLength={2000}
+                  />
                 </div>
               </div>
-            ) : (
-              <ResumeUploader
-                file={resumeFile}
-                error={errors.resume}
-                uploadProgress={uploadProgress}
-                disabled={submitting}
-                acceptedFormats="pdf_docx"
-                onFileSelect={(file, validationError) => {
-                  setResumeFile(file);
-                  setErrors((prev) => {
-                    const next = { ...prev };
-                    if (validationError) next.resume = validationError;
-                    else delete next.resume;
-                    return next;
-                  });
-                }}
-              />
-            )}
-          </>
-        )}
-      </div>
 
-      <div className="form-section">
-        <h2 className="form-section__title">3. Required Consent</h2>
-        <ConsentCheckboxes
-          infoConsent={infoConsent}
-          privacyConsent={privacyConsent}
-          infoError={errors.information_consent}
-          privacyError={errors.privacy_consent}
-          disabled={submitting}
-          onInfoChange={(checked) => {
-            setInfoConsent(checked);
-            if (checked) {
-              setErrors((prev) => {
-                const next = { ...prev };
-                delete next.information_consent;
-                return next;
-              });
-            }
-          }}
-          onPrivacyChange={(checked) => {
-            setPrivacyConsent(checked);
-            if (checked) {
-              setErrors((prev) => {
-                const next = { ...prev };
-                delete next.privacy_consent;
-                return next;
-              });
-            }
-          }}
-        />
-      </div>
+              <div className="form-section">
+                <h2 className="form-section__title">
+                  2. Upload Your Resume <span className="field__required">*</span>
+                </h2>
+                <ResumeUploader
+                  file={resumeFile}
+                  error={errors.resume}
+                  uploadProgress={uploadProgress}
+                  disabled={submitting}
+                  acceptedFormats="pdf_docx"
+                  onFileSelect={(file, validationError) => {
+                    setResumeFile(file);
+                    setErrors((prev) => {
+                      const next = { ...prev };
+                      if (validationError) next.resume = validationError;
+                      else delete next.resume;
+                      return next;
+                    });
+                  }}
+                />
+              </div>
 
-      {submitting && (
-        <div className="ai-loading-banner" role="status" aria-live="polite">
-          <span className="ai-spinner" aria-hidden="true" />
-          <div>
-            <strong>Analysing your resume...</strong>
-            <p className="field__hint">
-              Evaluating formatting, completeness, skills, projects, and ATS
-              compatibility. This usually takes 5 to 15 seconds.
-            </p>
-          </div>
-        </div>
+              <div className="form-section">
+                <h2 className="form-section__title">3. Required Consent</h2>
+                <ConsentCheckboxes
+                  infoConsent={infoConsent}
+                  privacyConsent={privacyConsent}
+                  infoError={errors.information_consent}
+                  privacyError={errors.privacy_consent}
+                  disabled={submitting}
+                  onInfoChange={(checked) => {
+                    setInfoConsent(checked);
+                    if (checked) {
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.information_consent;
+                        return next;
+                      });
+                    }
+                  }}
+                  onPrivacyChange={(checked) => {
+                    setPrivacyConsent(checked);
+                    if (checked) {
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.privacy_consent;
+                        return next;
+                      });
+                    }
+                  }}
+                />
+              </div>
+
+              {submitting && (
+                <div
+                  className="ai-loading-banner"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="ai-spinner" aria-hidden="true" />
+                  <div>
+                    <strong>Analysing your resume...</strong>
+                    <p className="field__hint">
+                      Evaluating formatting, completeness, skills, projects, and
+                      ATS compatibility. This usually takes 5 to 15 seconds.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="form-submit-row">
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--full"
+                  disabled={submitting || authBusy}
+                >
+                  {submitting ? "Analysing your resume..." : "Analyze Resume"}
+                </button>
+              </div>
+            </>
+          )}
+        </form>
       )}
-
-      <div className="form-submit-row">
-        <button
-          type="submit"
-          className="btn btn--primary btn--full"
-          disabled={submitting || authBusy || !isGoogleSignedIn || limitReached}
-        >
-          {submitting
-            ? "Analysing your resume..."
-            : !isGoogleSignedIn
-            ? "Sign in with Google to Proceed"
-            : limitReached
-            ? "Daily Limit Reached (2 / 2 Used Today)"
-            : "Analyze Resume"}
-        </button>
-      </div>
-    </form>
 
     <aside className="free-check-aside card" aria-label="What this review evaluates">
       <h2>5-category readiness check</h2>

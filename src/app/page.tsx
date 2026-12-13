@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FreeCheckPlanCta } from "@/components/FreeCheckPlanCta";
 import { HomeEffects } from "@/components/HomeEffects";
 
 export const metadata: Metadata = {
@@ -285,14 +286,7 @@ export default function HomePage() {
                 <li>One free check per person</li>
                 <li>Delivery: within 2-3 days</li>
               </ul>
-              <div className="pricing-card__cta">
-                <Link
-                  href="/free-resume-check"
-                  className="btn btn--secondary btn--full"
-                >
-                  Request Free Check
-                </Link>
-              </div>
+              <FreeCheckPlanCta />
             </article>
 
             <article className="pricing-card">
