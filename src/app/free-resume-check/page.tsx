@@ -37,10 +37,11 @@ export default async function FreeResumeCheckPage({
   ]);
 
   const initialAuth = toClientAuthSummary(serverAuth);
-  const authError = params.auth_error
-    ? AUTH_ERROR_MESSAGES[params.auth_error] ??
-      "Google sign-in could not be completed. Please try again."
-    : null;
+  const authError =
+    serverAuth.status !== "authenticated" && params.auth_error
+      ? AUTH_ERROR_MESSAGES[params.auth_error] ??
+        "Google sign-in could not be completed. Please try again."
+      : null;
 
   return (
     <section className="section">

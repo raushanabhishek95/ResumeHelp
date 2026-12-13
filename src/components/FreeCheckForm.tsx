@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConsentCheckboxes } from "@/components/ConsentCheckboxes";
 import { ResumeUploader } from "@/components/ResumeUploader";
 import {
@@ -96,6 +96,15 @@ export function FreeCheckForm({
 
   const cachedReportsRef = useRef<Map<string, ResumeAnalysisReport>>(new Map());
   const reportTopRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (
+      authState.status === "authenticated" &&
+      window.location.search.includes("auth_error=")
+    ) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [authState.status]);
 
   const isGoogleSignedIn = authState.status === "authenticated";
   const remainingToday = authState.usage.remainingToday;

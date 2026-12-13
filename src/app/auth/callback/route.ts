@@ -1,5 +1,6 @@
+import { createServerClient } from "@supabase/ssr";
+import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function getSafeRedirectPath(rawNext: string | null): string {
   if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
@@ -19,41 +20,76 @@ function getRedirectBase(request: Request, fallbackOrigin: string): string {
   return `${forwardedProto}://${forwardedHost}`;
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   const nextPath = getSafeRedirectPath(requestUrl.searchParams.get("next"));
   const oauthError = requestUrl.searchParams.get("error");
   const redirectBase = getRedirectBase(request, requestUrl.origin);
 
-  if (oauthError) {
+  const buildErrorRedirect = (reason: string) => {
     const target = new URL(nextPath, redirectBase);
-    target.searchParams.set("auth_error", "google_cancelled");
+    target.searchParams.set("auth_error", reason);
     return NextResponse.redirect(target);
+  };
+
+  if (oauthError) {
+    return buildErrorRedirect("google_cancelled");
   }
 
   if (!code) {
-    const target = new URL(nextPath, redirectBase);
-    target.searchParams.set("auth_error", "missing_code");
-    return NextResponse.redirect(target);
+    return buildErrorRedirect("missing_code");
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!supabaseUrl || !publishableKey) {
+    return buildErrorRedirect("callback_error");
+  }
+
+  const successResponse = NextResponse.redirect(new URL(nextPath, redirectBase));
+
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = createServerClient(supabaseUrl, publishableKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(
+          cookiesToSet: Array<{
+            name: string;
+            value: string;
+            options?: Parameters<typeof successResponse.cookies.set>[2];
+          }>
+        ) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            successResponse.cookies.set(name, value, options);
+          });
+        },
+      },
+    });
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
+      // If a single-use PKCE code arrived twice after the first request already
+      // established the session cookie, proceed cleanly without an error banner.
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        return successResponse;
+      }
+
       console.error("OAuth code exchange failed:", error.message);
-      const target = new URL(nextPath, redirectBase);
-      target.searchParams.set("auth_error", "exchange_failed");
-      return NextResponse.redirect(target);
+      return buildErrorRedirect("exchange_failed");
     }
 
-    return NextResponse.redirect(new URL(nextPath, redirectBase));
+    return successResponse;
   } catch (err) {
     console.error("Auth callback error:", err);
-    const target = new URL(nextPath, redirectBase);
-    target.searchParams.set("auth_error", "callback_error");
-    return NextResponse.redirect(target);
+    return buildErrorRedirect("callback_error");
   }
 }
