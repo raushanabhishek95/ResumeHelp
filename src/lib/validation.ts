@@ -67,7 +67,7 @@ const consentFields = {
 };
 
 export const uploadUrlRequestSchema = z.object({
-  flow: z.literal("order"),
+  flow: z.enum(["order", "free-check"]),
   fileName: z.string().trim().min(1).max(255),
   fileType: z.string().trim().max(160).optional().default(""),
   fileSize: z
@@ -125,6 +125,34 @@ export const paidOrderSchema = z.object({
     .max(2)
     .optional()
     .default([]),
+  ...resumeMetadataFields,
+  ...consentFields,
+});
+
+export const freeCheckSchema = z.object({
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Please enter your full name.")
+    .max(120, "Full name is too long."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Please enter a valid email address.")
+    .max(180),
+  whatsapp_number: whatsappField,
+  target_job_role: z
+    .string()
+    .trim()
+    .min(2, "Please enter your target job role or industry.")
+    .max(140),
+  additional_notes: z
+    .string()
+    .trim()
+    .max(2000, "Additional notes must be under 2000 characters.")
+    .optional()
+    .default(""),
   ...resumeMetadataFields,
   ...consentFields,
 });

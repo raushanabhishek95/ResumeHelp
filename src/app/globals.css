@@ -45,6 +45,7 @@
 
   /* Transitions */
   --transition-fast: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-smooth: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Simple Reset */
@@ -135,6 +136,21 @@ textarea {
   }
 }
 
+/* Progressive scroll-reveal motion (only activated below fold by HomeEffects) */
+.reveal-ready {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--transition-smooth) var(--reveal-delay, 0ms),
+    transform var(--transition-smooth) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal-ready.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
 @keyframes accordionFadeIn {
   from {
     opacity: 0;
@@ -144,6 +160,21 @@ textarea {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Progressive scroll-reveal motion (only activated below fold by HomeEffects) */
+.reveal-ready {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--transition-smooth) var(--reveal-delay, 0ms),
+    transform var(--transition-smooth) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal-ready.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
 }
 
 /* Base Typography */
@@ -579,10 +610,15 @@ main:focus {
   border: 1px solid var(--color-border-strong);
   border-top: 3px solid var(--color-primary);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   padding: 1.5rem;
   display: grid;
   gap: 1rem;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.resume-compare:hover .resume-sheet {
+  transform: translateY(-2px);
 }
 
 .resume-sheet__header {
@@ -778,13 +814,14 @@ main:focus {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-white);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .btn--primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
   color: var(--color-white);
+  transform: translateY(-1px);
 }
 
 .btn--secondary {
@@ -850,12 +887,18 @@ main:focus {
   padding: 1.25rem;
   box-shadow: var(--shadow-sm);
   overflow-wrap: anywhere;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .card:hover {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-md);
+}
+
+.sample-card:hover {
+  transform: translateY(-2px);
 }
 
 .card h3 {
@@ -906,6 +949,11 @@ main:focus {
   gap: 1rem;
   padding: 1.25rem;
   align-items: start;
+  transition: background-color var(--transition-fast);
+}
+
+.problem-ledger__item:hover {
+  background-color: var(--color-surface-subtle);
 }
 
 @media (min-width: 640px) {
@@ -1014,6 +1062,14 @@ main:focus {
   font-weight: 600;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
+  transition: background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.process-step:hover .process-step__num {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 
 .process-step h3 {
@@ -1047,24 +1103,28 @@ main:focus {
   padding: 1.5rem;
   box-shadow: var(--shadow-sm);
   overflow-wrap: anywhere;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .pricing-card:hover {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .pricing-card--highlighted {
   border: 1.5px solid var(--color-primary);
   border-top: 3px solid var(--color-primary);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.75);
   background-color: var(--color-surface);
 }
 
 .pricing-card--highlighted:hover {
   border-color: var(--color-primary-hover);
   box-shadow: var(--shadow-lg);
+  transform: translateY(-3px);
 }
 
 .pricing-card__title {
@@ -1133,6 +1193,16 @@ main:focus {
   padding: 1.25rem 1.5rem;
   display: grid;
   gap: 0.5rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.addon-tile:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .addon-tile__head {
@@ -1276,6 +1346,11 @@ main:focus {
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.5rem;
+  transition: background-color var(--transition-fast);
+}
+
+.trust-matrix__cell:hover {
+  background-color: var(--color-surface-subtle);
 }
 
 .trust-matrix__cell + .trust-matrix__cell {
@@ -1640,6 +1715,72 @@ main:focus {
   color: var(--color-primary);
 }
 
+.google-gate {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+}
+
+.google-gate__copy {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.google-gate__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.google-gate__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: fit-content;
+  min-height: 46px;
+  padding: 0.65rem 1.25rem;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.google-gate__btn:hover:not(:disabled) {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-primary);
+}
+
+.google-session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-subtle);
+}
+
+.google-session-bar__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.google-session-bar__email {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
 .form-header {
   margin-bottom: 1.5rem;
 }
@@ -1901,12 +2042,19 @@ main:focus {
   display: grid;
   gap: 0.75rem;
   justify-items: center;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.uploader__dropzone:hover {
+  border-color: var(--color-border-strong);
 }
 
 .uploader__dropzone.is-dragging {
   border-color: var(--color-accent);
   background-color: var(--color-accent-soft);
+  transform: scale(1.005);
 }
 
 .uploader__file-input {
@@ -1966,9 +2114,11 @@ main:focus {
 }
 
 .uploader__progress-bar {
+  width: 100%;
   height: 100%;
   background-color: var(--color-primary);
-  transition: width 0.15s ease;
+  transform-origin: left;
+  transition: transform var(--transition-fast);
 }
 
 /* Consent Checkboxes */
@@ -2234,9 +2384,11 @@ main:focus {
 }
 
 .ai-meter__fill {
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-xs);
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ai-meter__fill--good {
@@ -3513,7 +3665,9 @@ main:focus {
   font-weight: 500;
   line-height: 1;
   color: var(--color-text-muted);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .accordion details[open] summary {
@@ -3524,6 +3678,7 @@ main:focus {
   content: "−";
   background-color: var(--color-primary-soft);
   color: var(--color-primary);
+  transform: rotate(180deg);
 }
 
 .accordion__body {
@@ -3655,6 +3810,11 @@ main:focus {
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  .reveal-ready {
+    opacity: 1;
+    transform: none;
+  }
+
   *,
   *::before,
   *::after {

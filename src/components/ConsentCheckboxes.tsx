@@ -6,7 +6,6 @@ interface ConsentCheckboxesProps {
   infoError?: string;
   privacyError?: string;
   disabled?: boolean;
-  aiCheckMode?: boolean;
   onInfoChange: (checked: boolean) => void;
   onPrivacyChange: (checked: boolean) => void;
 }
@@ -17,7 +16,6 @@ export function ConsentCheckboxes({
   infoError,
   privacyError,
   disabled = false,
-  aiCheckMode = false,
   onInfoChange,
   onPrivacyChange,
 }: ConsentCheckboxesProps) {
@@ -32,10 +30,9 @@ export function ConsentCheckboxes({
             onChange={(e) => onInfoChange(e.target.checked)}
           />
           <span>
-            {aiCheckMode
-              ? "I confirm my information is accurate and I agree to my resume being analysed using AI tools and cloud services to generate this free feedback report."
-              : "I confirm my information is accurate and I agree to my details being used, including through AI writing tools and cloud services, to prepare my resume."}{" "}
-            <span className="field__required">*</span>
+            I confirm my information is accurate and I agree to my details being
+            used, including through AI writing tools and cloud services, to
+            prepare my resume. <span className="field__required">*</span>
           </span>
         </label>
         {infoError && (

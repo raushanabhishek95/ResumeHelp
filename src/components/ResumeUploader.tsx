@@ -139,7 +139,9 @@ export function ResumeUploader({
           <div className="uploader__progress-track">
             <div
               className="uploader__progress-bar"
-              style={{ width: `${uploadProgress}%` }}
+              style={{
+                transform: `scaleX(${Math.max(0, Math.min(100, uploadProgress)) / 100})`,
+              }}
             />
           </div>
         </div>

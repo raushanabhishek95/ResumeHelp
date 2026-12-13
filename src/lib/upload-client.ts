@@ -7,7 +7,7 @@ interface UploadedResumeMetadata {
 
 export async function uploadResumeToSignedUrl(
   file: File,
-  flow: "order",
+  flow: "order" | "free-check",
   onProgress: (percent: number) => void
 ): Promise<UploadedResumeMetadata> {
   onProgress(5);

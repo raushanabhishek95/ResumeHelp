@@ -6,6 +6,7 @@ import {
   sanitizeFileName,
 } from "@/lib/file-validation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getFreeCheckServerAuth } from "@/lib/free-check-auth";
 import { getSupabaseAdmin, RESUMES_BUCKET } from "@/lib/supabase/admin";
 import { uploadUrlRequestSchema } from "@/lib/validation";
 
@@ -35,25 +36,64 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const { fileName, fileType, fileSize } = parsed.data;
-  const ext = getFileExtension(fileName);
+  const { flow, fileName, fileType, fileSize } = parsed.data;
+  if (flow === "free-check") {
+    const authStatus = await getFreeCheckServerAuth();
+    if (authStatus.status === "unauthenticated") {
+      return NextResponse.json(
+        { error: "Please sign in with your Google account to upload your resume." },
+        { status: 401 }
+      );
+    }
+    if (authStatus.status === "wrong_provider") {
+      return NextResponse.json(
+        { error: "Please sign in with a Google account to use the Free Resume Check." },
+        { status: 403 }
+      );
+    }
+    if (authStatus.usage.remainingToday <= 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Daily free limit reached (2 of 2 checks used today for this Google account). Please try again tomorrow or choose a paid plan.",
+        },
+        { status: 429 }
+      );
+    }
+  }
+
+  const ext =
+    flow === "free-check"
+      ? getFileExtension(fileName, [".pdf", ".docx"])
+      : getFileExtension(fileName);
   if (!ext) {
     return NextResponse.json(
-      { error: "Only PDF, DOC, and DOCX files are allowed." },
+      {
+        error:
+          flow === "free-check"
+            ? "Only PDF and DOCX files are allowed for the free resume check."
+            : "Only PDF, DOC, and DOCX files are allowed.",
+      },
       { status: 400 }
     );
   }
 
   if (fileType && !ALL_ALLOWED_MIMES.has(fileType.toLowerCase())) {
     return NextResponse.json(
-      { error: "Unsupported file format. Please upload a PDF, DOC, or DOCX resume." },
+      {
+        error:
+          flow === "free-check"
+            ? "Unsupported file format. Please upload a PDF or DOCX resume."
+            : "Unsupported file format. Please upload a PDF, DOC, or DOCX resume.",
+      },
       { status: 400 }
     );
   }
 
+  const folder = flow === "order" ? "orders" : "free-checks";
   const year = new Date().getUTCFullYear();
   const safeName = sanitizeFileName(fileName);
-  const storagePath = `orders/${year}/${crypto.randomUUID()}-${safeName}`;
+  const storagePath = `${folder}/${year}/${crypto.randomUUID()}-${safeName}`;
   const mimeType = resolveMimeType(fileName, fileType);
 
   try {

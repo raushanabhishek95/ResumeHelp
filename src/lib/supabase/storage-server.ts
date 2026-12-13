@@ -1,22 +1,33 @@
 import "server-only";
 import {
+  type AllowedExtension,
   getFileExtension,
   MAX_RESUME_BYTES,
   validateResumeMagicBytes,
 } from "../file-validation";
 import { getSupabaseAdmin, RESUMES_BUCKET } from "./admin";
 
-export async function verifyUploadedResume(
+export async function verifyAndDownloadResume(
   storagePath: string,
-  expectedPrefix: "orders/" | "free-checks/"
-): Promise<{ ok: true; sizeBytes: number } | { ok: false; error: string }> {
+  expectedPrefix: "orders/" | "free-checks/",
+  allowedExtensions?: readonly AllowedExtension[]
+): Promise<
+  | { ok: true; sizeBytes: number; extension: AllowedExtension; buffer: Buffer }
+  | { ok: false; error: string }
+> {
   if (!storagePath.startsWith(expectedPrefix)) {
     return { ok: false, error: "Invalid upload folder for this request." };
   }
 
-  const ext = getFileExtension(storagePath);
+  const ext = getFileExtension(storagePath, allowedExtensions);
   if (!ext) {
-    return { ok: false, error: "Only PDF, DOC, and DOCX files are allowed." };
+    return {
+      ok: false,
+      error:
+        allowedExtensions?.length === 2
+          ? "Only PDF and DOCX files are allowed."
+          : "Only PDF, DOC, and DOCX files are allowed.",
+    };
   }
 
   const supabaseAdmin = getSupabaseAdmin();
@@ -39,8 +50,8 @@ export async function verifyUploadedResume(
     };
   }
 
-  const headerSlice = await blob.slice(0, 8).arrayBuffer();
-  const headerBytes = new Uint8Array(headerSlice);
+  const buffer = Buffer.from(await blob.arrayBuffer());
+  const headerBytes = new Uint8Array(buffer.subarray(0, 8));
   if (!validateResumeMagicBytes(headerBytes, ext)) {
     await deleteUploadedResume(storagePath);
     return {
@@ -50,7 +61,16 @@ export async function verifyUploadedResume(
     };
   }
 
-  return { ok: true, sizeBytes: blob.size };
+  return { ok: true, sizeBytes: blob.size, extension: ext, buffer };
+}
+
+export async function verifyUploadedResume(
+  storagePath: string,
+  expectedPrefix: "orders/" | "free-checks/"
+): Promise<{ ok: true; sizeBytes: number } | { ok: false; error: string }> {
+  const result = await verifyAndDownloadResume(storagePath, expectedPrefix);
+  if (!result.ok) return result;
+  return { ok: true, sizeBytes: result.sizeBytes };
 }
 
 export async function deleteUploadedResume(storagePath: string): Promise<void> {

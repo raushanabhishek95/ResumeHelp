@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConsentCheckboxes } from "@/components/ConsentCheckboxes";
 import { ResumeUploader } from "@/components/ResumeUploader";
 import {
@@ -9,11 +9,46 @@ import {
   validateResumeFileClient,
 } from "@/lib/file-validation";
 import type {
+  DailyUsageSnapshot,
+  FreeCheckAuthSummary,
+} from "@/lib/free-check-auth";
+import type {
   ResumeAnalysisReport,
   ResumeRating,
 } from "@/lib/resume-analysis-types";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { uploadResumeToSignedUrl } from "@/lib/upload-client";
 
 const PDF_DOCX_EXTENSIONS: readonly AllowedExtension[] = [".pdf", ".docx"];
+const DRAFT_STORAGE_KEY = "rh_free_check_draft_v1";
+
+interface FreeCheckFormProps {
+  initialAuth: FreeCheckAuthSummary;
+  initialAuthError?: string | null;
+}
+
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.73-2.47 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.03 21.15 7.21 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.03 14.02A7.18 7.18 0 0 1 4.65 12c0-.7.13-1.39.38-2.02V6.84H1.02A11.98 11.98 0 0 0 0 12c0 1.93.46 3.76 1.02 5.16l4.01-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.02 6.84l4.01 3.14c.98-2.94 3.73-5.23 6.97-5.23Z"
+      />
+    </svg>
+  );
+}
 
 function getRatingVariant(rating: ResumeRating): string {
   if (rating === "Good") return "good";
@@ -27,29 +62,174 @@ function getScoreTone(score: number): string {
   return "needs-improvement";
 }
 
-function getFileFingerprint(file: File, targetRole: string): string {
-  return `${file.name}:${file.size}:${file.lastModified}:${targetRole
+function getSubmissionFingerprint(
+  file: File,
+  email: string,
+  targetRole: string
+): string {
+  return `${file.name}:${file.size}:${file.lastModified}:${email
     .trim()
-    .toLowerCase()}`;
+    .toLowerCase()}:${targetRole.trim().toLowerCase()}`;
 }
 
-export function FreeCheckForm() {
+export function FreeCheckForm({
+  initialAuth,
+  initialAuthError = null,
+}: FreeCheckFormProps) {
+  const [authState, setAuthState] = useState<FreeCheckAuthSummary>(initialAuth);
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const [fullName, setFullName] = useState(initialAuth.fullName ?? "");
+  const [email, setEmail] = useState(initialAuth.email ?? "");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
   const [targetJobRole, setTargetJobRole] = useState("");
+  const [additionalNotes, setAdditionalNotes] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const [infoConsent, setInfoConsent] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState(initialAuthError ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [report, setReport] = useState<ResumeAnalysisReport | null>(null);
 
   const cachedReportsRef = useRef<Map<string, ResumeAnalysisReport>>(new Map());
   const reportTopRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    try {
+      const savedRaw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!savedRaw) return;
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      const draft = JSON.parse(savedRaw) as {
+        fullName?: string;
+        email?: string;
+        whatsappNumber?: string;
+        targetJobRole?: string;
+        additionalNotes?: string;
+        infoConsent?: boolean;
+        privacyConsent?: boolean;
+      };
+      if (draft.fullName) setFullName(draft.fullName);
+      if (draft.email) setEmail(draft.email);
+      if (draft.whatsappNumber) setWhatsappNumber(draft.whatsappNumber);
+      if (draft.targetJobRole) setTargetJobRole(draft.targetJobRole);
+      if (draft.additionalNotes) setAdditionalNotes(draft.additionalNotes);
+      if (typeof draft.infoConsent === "boolean") {
+        setInfoConsent(draft.infoConsent);
+      }
+      if (typeof draft.privacyConsent === "boolean") {
+        setPrivacyConsent(draft.privacyConsent);
+      }
+    } catch {
+      // Ignore storage parsing errors
+    }
+  }, []);
+
+  const isGoogleSignedIn = authState.status === "authenticated";
+  const remainingToday = authState.usage.remainingToday;
+  const limitReached = isGoogleSignedIn && remainingToday <= 0;
+
+  const handleGoogleSignIn = async () => {
+    if (authBusy || submitting) return;
+    setFormError("");
+    setAuthBusy(true);
+
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          fullName,
+          email,
+          whatsappNumber,
+          targetJobRole,
+          additionalNotes,
+          infoConsent,
+          privacyConsent,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/free-resume-check`,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (error) {
+        setFormError(
+          error.message || "Could not connect to Google. Please try again."
+        );
+        setAuthBusy(false);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Could not connect to Google. Please try again.";
+      setFormError(message);
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (authBusy || submitting) return;
+    setAuthBusy(true);
+    setFormError("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut();
+      setResumeFile(null);
+      setAuthState((prev) => ({
+        status: "unauthenticated",
+        email: null,
+        fullName: null,
+        usage: {
+          ...prev.usage,
+          usedToday: 0,
+          remainingToday: prev.usage.limit,
+        },
+      }));
+    } catch {
+      setFormError("Could not sign out right now. Please refresh the page.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const validateClient = (): boolean => {
     const nextErrors: Record<string, string> = {};
+
+    if (fullName.trim().length < 2) {
+      nextErrors.full_name = "Please enter your full name.";
+    }
+
+    const trimmedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+
+    const digits = whatsappNumber.replace(/\D/g, "");
+    if (
+      !/^\+?[\d\s()-]{10,16}$/.test(whatsappNumber.trim()) ||
+      digits.length < 10 ||
+      digits.length > 15
+    ) {
+      nextErrors.whatsapp_number = "Please enter a valid WhatsApp number.";
+    }
+
+    if (targetJobRole.trim().length < 2) {
+      nextErrors.target_job_role = "Please enter your target job role or industry.";
+    }
 
     if (!resumeFile) {
       nextErrors.resume = "Please upload your resume (PDF or DOCX).";
@@ -60,7 +240,7 @@ export function FreeCheckForm() {
 
     if (!infoConsent) {
       nextErrors.information_consent =
-        "Please confirm your information is accurate and agree to AI and cloud analysis.";
+        "Please confirm your information is accurate and agree to processing.";
     }
     if (!privacyConsent) {
       nextErrors.privacy_consent =
@@ -81,13 +261,31 @@ export function FreeCheckForm() {
     event.preventDefault();
     if (submitting) return;
 
+    if (!isGoogleSignedIn) {
+      setFormError(
+        "Please sign in with your Google account first to upload and check your resume."
+      );
+      return;
+    }
+
+    if (limitReached) {
+      setFormError(
+        "Daily free limit reached (2 of 2 checks used today for this Google account). Please try again tomorrow or choose a paid plan."
+      );
+      return;
+    }
+
     setFormError("");
     if (!validateClient() || !resumeFile) {
       setFormError("Please fix the highlighted fields before continuing.");
       return;
     }
 
-    const fingerprint = getFileFingerprint(resumeFile, targetJobRole);
+    const fingerprint = getSubmissionFingerprint(
+      resumeFile,
+      email,
+      targetJobRole
+    );
     const sessionHit = cachedReportsRef.current.get(fingerprint);
     if (sessionHit) {
       setReport(sessionHit);
@@ -96,21 +294,46 @@ export function FreeCheckForm() {
     }
 
     setSubmitting(true);
+    setUploadProgress(0);
 
     try {
-      const payload = new FormData();
-      payload.append("file", resumeFile);
-      payload.append("target_job_role", targetJobRole.trim());
-      payload.append("information_consent", String(infoConsent));
-      payload.append("privacy_consent", String(privacyConsent));
+      const uploaded = await uploadResumeToSignedUrl(
+        resumeFile,
+        "free-check",
+        setUploadProgress
+      );
 
       const response = await fetch("/api/free-checks/analyze", {
         method: "POST",
-        body: payload,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          whatsapp_number: whatsappNumber.trim(),
+          target_job_role: targetJobRole.trim(),
+          additional_notes: additionalNotes.trim(),
+          ...uploaded,
+          information_consent: infoConsent,
+          privacy_consent: privacyConsent,
+        }),
       });
 
       const result = await response.json().catch(() => ({}));
+      if (result.dailyUsage) {
+        setAuthState((prev) => ({
+          ...prev,
+          usage: result.dailyUsage as DailyUsageSnapshot,
+        }));
+      }
+
       if (!response.ok || !result.report) {
+        if (response.status === 401) {
+          setAuthState((prev) => ({
+            ...prev,
+            status: "unauthenticated",
+            email: null,
+          }));
+        }
         throw new Error(
           result.error ||
             "Could not complete the resume analysis. Please try again."
@@ -129,12 +352,14 @@ export function FreeCheckForm() {
       setFormError(message);
     } finally {
       setSubmitting(false);
+      setUploadProgress(null);
     }
   };
 
   const handleReset = () => {
     setReport(null);
     setResumeFile(null);
+    setUploadProgress(null);
     setErrors({});
     setFormError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -206,7 +431,9 @@ export function FreeCheckForm() {
                   >
                     <div
                       className={`ai-meter__fill ai-meter__fill--${tone}`}
-                      style={{ width: `${cat.score}%` }}
+                      style={{
+                        transform: `scaleX(${Math.max(0, Math.min(100, cat.score)) / 100})`,
+                      }}
                     />
                   </div>
                   <p>{cat.feedback}</p>
@@ -351,7 +578,9 @@ export function FreeCheckForm() {
               className="btn btn--secondary"
               onClick={handleReset}
             >
-              Check Another Resume
+              {remainingToday > 0
+                ? `Check Another Resume (${remainingToday} left today)`
+                : "Back to Form (Daily Limit Reached)"}
             </button>
             <Link href="/" className="btn btn--secondary">
               Back to Home
@@ -372,50 +601,251 @@ export function FreeCheckForm() {
       )}
 
       <div className="form-section">
-        <h2 className="form-section__title">
-          1. Upload Your Resume <span className="field__required">*</span>
-        </h2>
-        <ResumeUploader
-          file={resumeFile}
-          error={errors.resume}
-          uploadProgress={null}
-          disabled={submitting}
-          acceptedFormats="pdf_docx"
-          onFileSelect={(file, validationError) => {
-            setResumeFile(file);
-            setErrors((prev) => {
-              const next = { ...prev };
-              if (validationError) next.resume = validationError;
-              else delete next.resume;
-              return next;
-            });
-          }}
-        />
+        <h2 className="form-section__title">1. Your Details</h2>
+        <div className="form-grid form-grid--2">
+          <div className="field">
+            <label htmlFor="free-full-name" className="field__label">
+              Full Name <span className="field__required">*</span>
+            </label>
+            <input
+              id="free-full-name"
+              type="text"
+              className={`field__input ${
+                errors.full_name ? "field__input--error" : ""
+              }`}
+              placeholder="e.g. Ananya Sharma"
+              value={fullName}
+              disabled={submitting}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (errors.full_name) {
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.full_name;
+                    return next;
+                  });
+                }
+              }}
+              required
+            />
+            {errors.full_name && (
+              <p className="field__error">{errors.full_name}</p>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="free-email" className="field__label">
+              Email Address <span className="field__required">*</span>
+            </label>
+            <input
+              id="free-email"
+              type="email"
+              className={`field__input ${
+                errors.email ? "field__input--error" : ""
+              }`}
+              placeholder="you@example.com"
+              value={email}
+              disabled={submitting}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) {
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.email;
+                    return next;
+                  });
+                }
+              }}
+              required
+            />
+            {errors.email && <p className="field__error">{errors.email}</p>}
+          </div>
+
+          <div className="field">
+            <label htmlFor="free-whatsapp" className="field__label">
+              WhatsApp Number <span className="field__required">*</span>
+            </label>
+            <input
+              id="free-whatsapp"
+              type="tel"
+              className={`field__input ${
+                errors.whatsapp_number ? "field__input--error" : ""
+              }`}
+              placeholder="+91 98765 43210"
+              value={whatsappNumber}
+              disabled={submitting}
+              onChange={(e) => {
+                setWhatsappNumber(e.target.value);
+                if (errors.whatsapp_number) {
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.whatsapp_number;
+                    return next;
+                  });
+                }
+              }}
+              required
+            />
+            {errors.whatsapp_number && (
+              <p className="field__error">{errors.whatsapp_number}</p>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="free-target-role" className="field__label">
+              Target Job Role / Industry <span className="field__required">*</span>
+            </label>
+            <input
+              id="free-target-role"
+              type="text"
+              className={`field__input ${
+                errors.target_job_role ? "field__input--error" : ""
+              }`}
+              placeholder="e.g. Software Developer, Data Analyst, Business Analyst"
+              value={targetJobRole}
+              disabled={submitting}
+              onChange={(e) => {
+                setTargetJobRole(e.target.value);
+                if (errors.target_job_role) {
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.target_job_role;
+                    return next;
+                  });
+                }
+              }}
+              maxLength={140}
+              required
+            />
+            {errors.target_job_role && (
+              <p className="field__error">{errors.target_job_role}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="field" style={{ marginTop: "1rem" }}>
+          <label htmlFor="free-notes" className="field__label">
+            Additional Notes (Optional)
+          </label>
+          <textarea
+            id="free-notes"
+            className="field__textarea"
+            placeholder="Share specific roles, skills, or sections you want highlighted."
+            value={additionalNotes}
+            disabled={submitting}
+            onChange={(e) => setAdditionalNotes(e.target.value)}
+            maxLength={2000}
+          />
+        </div>
       </div>
 
       <div className="form-section">
         <h2 className="form-section__title">
-          2. Target Job Role (Optional)
+          2. Verify with Google &amp; Upload Resume{" "}
+          <span className="field__required">*</span>
         </h2>
-        <div className="field">
-          <label htmlFor="free-target-role" className="field__label">
-            Target Role or Industry
-          </label>
-          <input
-            id="free-target-role"
-            type="text"
-            className="field__input"
-            placeholder="e.g. Software Developer, Data Analyst, Business Analyst"
-            value={targetJobRole}
-            disabled={submitting}
-            onChange={(e) => setTargetJobRole(e.target.value)}
-            maxLength={140}
-          />
-          <p className="field__hint">
-            Optional — helps tailor skills, keywords, and project feedback. We do
-            not ask for your phone number or email for this instant check.
-          </p>
-        </div>
+
+        {!isGoogleSignedIn ? (
+          <div className="google-gate">
+            <div className="google-gate__copy">
+              <p className="google-gate__title">
+                Sign in with your Google account to upload &amp; check your resume
+              </p>
+              <p className="field__hint">
+                {authState.status === "wrong_provider" && authState.email
+                  ? `You are currently signed in as ${authState.email}. Please sign in with Google to use the free resume check (up to ${authState.usage.limit} checks per day per Google account).`
+                  : `Each Google account can run up to ${authState.usage.limit} free resume checks per day so this tool stays free for students.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn google-gate__btn"
+              onClick={handleGoogleSignIn}
+              disabled={authBusy || submitting}
+            >
+              <GoogleMark />
+              <span>
+                {authBusy ? "Connecting to Google..." : "Continue with Google"}
+              </span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="google-session-bar">
+              <div className="google-session-bar__info">
+                <GoogleMark />
+                <span className="google-session-bar__email">
+                  {authState.email}
+                </span>
+                <span
+                  className={`badge ${
+                    remainingToday > 0 ? "badge--accent" : ""
+                  }`}
+                >
+                  {remainingToday > 0
+                    ? `${remainingToday} of ${authState.usage.limit} free checks left today`
+                    : `Daily limit reached (2 of ${authState.usage.limit} used)`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={handleSignOut}
+                disabled={authBusy || submitting}
+              >
+                {authBusy ? "Signing out..." : "Switch account"}
+              </button>
+            </div>
+
+            {limitReached ? (
+              <div className="notice notice--primary">
+                <p>
+                  You have used both free resume checks for today on this Google
+                  account. Your daily limit resets tomorrow (12:00 AM IST), or
+                  you can order a professionally prepared resume anytime.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "0.75rem",
+                    marginTop: "0.875rem",
+                  }}
+                >
+                  <Link
+                    href="/order?plan=standard"
+                    className="btn btn--primary btn--sm"
+                  >
+                    Get Standard - ₹249
+                  </Link>
+                  <Link
+                    href="/order?plan=premium"
+                    className="btn btn--secondary btn--sm"
+                  >
+                    Get Premium - ₹699
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <ResumeUploader
+                file={resumeFile}
+                error={errors.resume}
+                uploadProgress={uploadProgress}
+                disabled={submitting}
+                acceptedFormats="pdf_docx"
+                onFileSelect={(file, validationError) => {
+                  setResumeFile(file);
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    if (validationError) next.resume = validationError;
+                    else delete next.resume;
+                    return next;
+                  });
+                }}
+              />
+            )}
+          </>
+        )}
       </div>
 
       <div className="form-section">
@@ -426,7 +856,6 @@ export function FreeCheckForm() {
           infoError={errors.information_consent}
           privacyError={errors.privacy_consent}
           disabled={submitting}
-          aiCheckMode={true}
           onInfoChange={(checked) => {
             setInfoConsent(checked);
             if (checked) {
@@ -467,9 +896,15 @@ export function FreeCheckForm() {
         <button
           type="submit"
           className="btn btn--primary btn--full"
-          disabled={submitting}
+          disabled={submitting || authBusy || !isGoogleSignedIn || limitReached}
         >
-          {submitting ? "Analysing your resume..." : "Analyze Resume"}
+          {submitting
+            ? "Analysing your resume..."
+            : !isGoogleSignedIn
+            ? "Sign in with Google to Proceed"
+            : limitReached
+            ? "Daily Limit Reached (2 / 2 Used Today)"
+            : "Analyze Resume"}
         </button>
       </div>
     </form>
@@ -504,8 +939,9 @@ export function FreeCheckForm() {
       </ol>
       <div className="notice notice--primary">
         <p>
-          Instant educational report only — files are analysed in memory and
-          never permanently stored.
+          Instant AI educational report — your submitted details and resume are
+          stored securely per our Privacy Notice and deleted 30 days after
+          delivery or earlier on request.
         </p>
       </div>
     </aside>
