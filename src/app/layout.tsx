@@ -1,12 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "ResumeHelp | Resume Writing for Freshers in India",
   description:
-    "Get an ATS-friendly resume for your first job or internship. Affordable resume writing for students and freshers in India, paid plans from ₹249.",
+    "Get an ATS-friendly resume for your first job or internship. Free ATS resume checker and affordable fresher resume writing in India, paid plans from ₹249.",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    siteName: "ResumeHelp",
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

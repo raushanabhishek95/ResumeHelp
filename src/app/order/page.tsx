@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { OrderForm } from "@/components/OrderForm";
 import { normalizePlanId } from "@/lib/pricing";
+import { buildPageMetadata, getOrderJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "ResumeHelp Order | ResumeHelp",
+export const metadata = buildPageMetadata({
+  title: "Order ATS-Friendly Fresher Resume (From ₹249) | ResumeHelp",
   description:
-    "Order a Student Standard (₹249) or Student Premium (₹699) resume directly on ResumeHelp.",
-};
+    "Order a personally reviewed, ATS-friendly student or fresher resume. Choose Student Standard (₹249) or Student Premium (₹699) with PDF and Word delivery.",
+  path: "/order",
+});
 
 export default async function OrderPage({
   searchParams,
@@ -17,17 +20,38 @@ export default async function OrderPage({
   const initialPlan = normalizePlanId(params.plan) ?? "standard";
 
   return (
-    <section className="section">
-      <div className="container form-shell form-shell--order">
-        <div className="form-header no-print">
-          <h1>ResumeHelp Order</h1>
-          <div className="notice notice--primary" style={{ marginTop: "1rem" }}>
-            <p>Our services are available for individuals aged 18 years and above.</p>
-          </div>
-        </div>
+    <>
+      <JsonLd data={getOrderJsonLd()} />
 
-        <OrderForm initialPlan={initialPlan} />
-      </div>
-    </section>
+      <section className="section">
+        <div className="container form-shell form-shell--order">
+          <nav className="breadcrumb no-print" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Order Resume</span>
+          </nav>
+
+          <div className="form-header no-print">
+            <h1>ResumeHelp Order</h1>
+            <p>
+              Select Student Standard (₹249) or Student Premium (₹699), share
+              your education and project details, and receive an ATS-friendly
+              resume in PDF and editable Word formats. Looking for instant
+              feedback first? Try the{" "}
+              <Link href="/free-resume-check">Free Resume Check</Link>.
+            </p>
+            <div className="notice notice--primary" style={{ marginTop: "1rem" }}>
+              <p>
+                Our services are available for individuals aged 18 years and
+                above. Orders are covered by our{" "}
+                <Link href="/refund-policy">Refund &amp; Revision Policy</Link>.
+              </p>
+            </div>
+          </div>
+
+          <OrderForm initialPlan={initialPlan} />
+        </div>
+      </section>
+    </>
   );
 }

@@ -271,7 +271,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <span className="invoice-banner__eyebrow">
               Order Invoice #{invoiceRef}
             </span>
-            <h1>Thank you! Your order is confirmed.</h1>
+            <h2>Thank you! Your order is confirmed.</h2>
             <p>
               Our team will contact you soon on your submitted details to
               complete UPI payment and get started on your resume.

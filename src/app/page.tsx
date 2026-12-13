@@ -1,20 +1,20 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { FreeCheckPlanCta } from "@/components/FreeCheckPlanCta";
 import { HomeEffects } from "@/components/HomeEffects";
+import { JsonLd } from "@/components/JsonLd";
+import { buildPageMetadata, getHomeJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "ResumeHelp | Resume Writing for Freshers in India",
   description:
-    "Get an ATS-friendly resume for your first job or internship. Affordable resume writing for students and freshers in India, paid plans from ₹249.",
-  alternates: {
-    canonical: "https://resumehelp.in/",
-  },
-};
+    "Get an ATS-friendly resume for your first job or internship. Free resume ATS score checker and fresher resume writing in India, paid plans from ₹249.",
+  path: "/",
+});
 
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={getHomeJsonLd()} />
       <HomeEffects />
 
       <section id="hero" className="section">
