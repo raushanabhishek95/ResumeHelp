@@ -19,6 +19,9 @@ export const metadata: Metadata = {
     shortcut: ["/favicon.ico"],
   },
   manifest: "/site.webmanifest",
+  other: {
+    "google-adsense-account": "ca-pub-4357161745999314",
+  },
 };
 
 export const viewport: Viewport = {
@@ -34,6 +37,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en-IN">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4357161745999314"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
         <a href="#main-content" className="skip-link">
           Skip to main content
