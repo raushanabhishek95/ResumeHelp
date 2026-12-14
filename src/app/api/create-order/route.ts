@@ -131,11 +131,14 @@ export async function POST(request: Request) {
     });
 
     if (orderId && supabaseAdmin) {
-      await supabaseAdmin
+      const { error: refErr } = await supabaseAdmin
         .from("resume_orders")
         .update({ payment_reference: rzpOrder.id })
         .eq("id", orderId)
         .eq("payment_status", "pending");
+      if (refErr) {
+        console.error("Could not store Razorpay order reference:", refErr);
+      }
     }
 
     const { keyId } = getRazorpayConfig();

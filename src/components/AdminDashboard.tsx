@@ -1394,7 +1394,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   {/* Contact & WhatsApp Helper */}
                   <div className="admin-panel-box">
                     <div className="admin-panel-box__head">
-                      <h3>Contact &amp; Manual UPI Follow-up</h3>
+                      <h3>Contact &amp; Payment Follow-up</h3>
                       <div className="admin-template-pills">
                         {(
                           [

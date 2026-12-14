@@ -1,10 +1,10 @@
-export interface RazorpaySuccessResponse {
+interface RazorpaySuccessResponse {
   razorpay_payment_id: string;
   razorpay_order_id: string;
   razorpay_signature: string;
 }
 
-export interface RazorpayFailureResponse {
+interface RazorpayFailureResponse {
   error?: {
     code?: string;
     description?: string;
@@ -14,7 +14,7 @@ export interface RazorpayFailureResponse {
   };
 }
 
-export interface RazorpayCheckoutOptions {
+interface RazorpayCheckoutOptions {
   key: string;
   amount: number;
   currency: string;

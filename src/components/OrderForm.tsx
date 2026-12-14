@@ -216,7 +216,6 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
     }
 
     setSubmitting(true);
-    setUploadProgress(0);
 
     try {
       const fingerprint = buildOrderFingerprint();
@@ -226,6 +225,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
           : null;
 
       if (!activeOrder) {
+        setUploadProgress(0);
         setStatusLabel("Uploading resume...");
         const uploaded = await uploadResumeToSignedUrl(
           resumeFile,

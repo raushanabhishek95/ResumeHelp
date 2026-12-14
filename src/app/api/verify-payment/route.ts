@@ -121,7 +121,11 @@ export async function POST(request: Request) {
       );
     }
 
-    if (existingOrder.payment_status === "paid") {
+    if (
+      existingOrder.payment_status === "paid" &&
+      (!existingOrder.payment_reference ||
+        existingOrder.payment_reference.includes(razorpay_order_id))
+    ) {
       return NextResponse.json(
         {
           verified: true,
