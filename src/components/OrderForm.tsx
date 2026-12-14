@@ -215,14 +215,6 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       return;
     }
 
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
-    if (!razorpayKeyId) {
-      setFormError(
-        "Online payment is not configured yet. Please contact support."
-      );
-      return;
-    }
-
     setSubmitting(true);
     setUploadProgress(0);
 
@@ -303,6 +295,16 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
         throw new Error(
           razorpayOrderData.error ||
             "Could not start Razorpay checkout. Please try again."
+        );
+      }
+
+      const razorpayKeyId =
+        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() ||
+        String(razorpayOrderData.key_id || "").trim();
+
+      if (!razorpayKeyId) {
+        throw new Error(
+          "Online payment is not configured on the server yet. Please contact support."
         );
       }
 

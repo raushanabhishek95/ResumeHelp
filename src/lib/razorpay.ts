@@ -10,7 +10,9 @@ export class RazorpayConfigError extends Error {
 }
 
 export function getRazorpayConfig(): { keyId: string; keySecret: string } {
-  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keyId =
+    process.env.RAZORPAY_KEY_ID?.trim() ||
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
 
   if (!keyId || !keySecret) {

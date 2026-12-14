@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { calculateOrderTotal } from "@/lib/pricing";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { getRazorpayClient, RazorpayConfigError } from "@/lib/razorpay";
+import {
+  getRazorpayClient,
+  getRazorpayConfig,
+  RazorpayConfigError,
+} from "@/lib/razorpay";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -134,11 +138,14 @@ export async function POST(request: Request) {
         .eq("payment_status", "pending");
     }
 
+    const { keyId } = getRazorpayConfig();
+
     return NextResponse.json(
       {
         order_id: rzpOrder.id,
         amount: Number(rzpOrder.amount),
         currency: rzpOrder.currency,
+        key_id: keyId,
       },
       { status: 200 }
     );
