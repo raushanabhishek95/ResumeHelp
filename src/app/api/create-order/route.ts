@@ -1,0 +1,165 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { calculateOrderTotal } from "@/lib/pricing";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getRazorpayClient, RazorpayConfigError } from "@/lib/razorpay";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+
+const createOrderSchema = z.object({
+  orderId: z.string().uuid("Invalid ResumeHelp order ID.").optional(),
+  amount: z.number().int("Amount must be in whole paise.").optional(),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "Currency must be a valid 3-letter ISO code.")
+    .default("INR"),
+  receipt: z.string().trim().min(1).max(40).optional(),
+});
+
+function getErrorStatusCode(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
+  const record = err as {
+    statusCode?: unknown;
+    error?: { code?: unknown; description?: unknown };
+  };
+  if (typeof record.statusCode === "number") return record.statusCode;
+  return null;
+}
+
+export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limitResult = checkRateLimit(
+    `razorpay-create-order:${ip}`,
+    15,
+    10 * 60 * 1000
+  );
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { error: "Too many payment requests. Please wait a few minutes and try again." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limitResult.retryAfterSeconds) },
+      }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid request payload." },
+      { status: 400 }
+    );
+  }
+
+  const parsed = createOrderSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid order parameters." },
+      { status: 400 }
+    );
+  }
+
+  const { orderId, currency } = parsed.data;
+  let finalAmountPaise = parsed.data.amount ?? 0;
+  let finalReceipt =
+    parsed.data.receipt ?? `rh_${crypto.randomUUID().replace(/-/g, "").slice(0, 32)}`;
+
+  try {
+    const supabaseAdmin = orderId ? getSupabaseAdmin() : null;
+
+    if (orderId && supabaseAdmin) {
+      const { data: dbOrder, error: dbErr } = await supabaseAdmin
+        .from("resume_orders")
+        .select("id, selected_plan, addons, payment_status")
+        .eq("id", orderId)
+        .single();
+
+      if (dbErr || !dbOrder) {
+        return NextResponse.json(
+          { error: "Order record not found." },
+          { status: 404 }
+        );
+      }
+
+      if (dbOrder.payment_status === "paid") {
+        return NextResponse.json(
+          { error: "This order has already been paid." },
+          { status: 409 }
+        );
+      }
+
+      const authoritativePaise =
+        calculateOrderTotal(dbOrder.selected_plan, dbOrder.addons) * 100;
+
+      if (
+        parsed.data.amount !== undefined &&
+        parsed.data.amount !== authoritativePaise
+      ) {
+        return NextResponse.json(
+          { error: "Order amount mismatch. Please refresh and try again." },
+          { status: 400 }
+        );
+      }
+
+      finalAmountPaise = authoritativePaise;
+      finalReceipt = `rh_${orderId.replace(/-/g, "").slice(0, 32)}`;
+    }
+
+    if (!Number.isInteger(finalAmountPaise) || finalAmountPaise < 100) {
+      return NextResponse.json(
+        { error: "Amount must be at least 100 paise (₹1)." },
+        { status: 400 }
+      );
+    }
+
+    const razorpay = getRazorpayClient();
+    const rzpOrder = await razorpay.orders.create({
+      amount: finalAmountPaise,
+      currency,
+      receipt: finalReceipt,
+      notes: orderId ? { resumehelp_order_id: orderId } : undefined,
+    });
+
+    if (orderId && supabaseAdmin) {
+      await supabaseAdmin
+        .from("resume_orders")
+        .update({ payment_reference: rzpOrder.id })
+        .eq("id", orderId)
+        .eq("payment_status", "pending");
+    }
+
+    return NextResponse.json(
+      {
+        order_id: rzpOrder.id,
+        amount: Number(rzpOrder.amount),
+        currency: rzpOrder.currency,
+      },
+      { status: 200 }
+    );
+  } catch (err) {
+    if (err instanceof RazorpayConfigError) {
+      return NextResponse.json({ error: err.message }, { status: 401 });
+    }
+
+    const statusCode = getErrorStatusCode(err);
+    if (statusCode === 401) {
+      console.error("Razorpay authentication failed.");
+      return NextResponse.json(
+        { error: "Payment gateway authentication failed." },
+        { status: 401 }
+      );
+    }
+
+    console.error("Razorpay create-order error:", err);
+    return NextResponse.json(
+      { error: "Could not initialize online payment. Please try again." },
+      { status: 500 }
+    );
+  }
+}

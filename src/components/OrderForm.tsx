@@ -14,6 +14,7 @@ import {
   type PlanId,
   PLANS,
 } from "@/lib/pricing";
+import { loadRazorpayCheckoutScript } from "@/lib/razorpay-client";
 import { uploadResumeToSignedUrl } from "@/lib/upload-client";
 import { CAREER_STATUSES, GRADUATION_YEARS } from "@/lib/validation";
 
@@ -21,9 +22,22 @@ interface OrderFormProps {
   initialPlan?: PlanId;
 }
 
+interface PendingOrderRecord {
+  orderId: string;
+  createdAt: string;
+  resumeName: string;
+  resumeSize: number;
+  selectedPlan: PlanId;
+  addons: AddonId[];
+  totalAmount: number;
+  fingerprint: string;
+}
+
 interface OrderConfirmation {
   orderId: string;
   createdAt: string;
+  paymentId: string;
+  razorpayOrderId: string;
   fullName: string;
   email: string;
   whatsappNumber: string;
@@ -78,6 +92,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [statusLabel, setStatusLabel] = useState<string>("");
+  const [pendingOrder, setPendingOrder] = useState<PendingOrderRecord | null>(
+    null
+  );
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(
     null
   );
@@ -169,13 +187,39 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
+  const buildOrderFingerprint = (): string =>
+    JSON.stringify({
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      whatsappNumber: whatsappNumber.trim(),
+      collegeUniversity: collegeUniversity.trim(),
+      degreeSpecialisation: degreeSpecialisation.trim(),
+      graduationYear,
+      careerStatus,
+      targetJobRole: targetJobRole.trim(),
+      additionalRequirements: additionalRequirements.trim(),
+      selectedPlan,
+      addons: [...addons].sort(),
+      file: resumeFile
+        ? `${resumeFile.name}:${resumeFile.size}:${resumeFile.lastModified}`
+        : "",
+    });
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submitting) return;
 
     setFormError("");
     if (!validateClient() || !resumeFile) {
-      setFormError("Please fix the highlighted fields before submitting.");
+      setFormError("Please fix the highlighted fields before continuing.");
+      return;
+    }
+
+    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
+    if (!razorpayKeyId) {
+      setFormError(
+        "Online payment is not configured yet. Please contact support."
+      );
       return;
     }
 
@@ -183,64 +227,197 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
     setUploadProgress(0);
 
     try {
-      const uploaded = await uploadResumeToSignedUrl(
-        resumeFile,
-        "order",
-        setUploadProgress
-      );
+      const fingerprint = buildOrderFingerprint();
+      let activeOrder =
+        pendingOrder && pendingOrder.fingerprint === fingerprint
+          ? pendingOrder
+          : null;
 
-      const response = await fetch("/api/orders", {
+      if (!activeOrder) {
+        setStatusLabel("Uploading resume...");
+        const uploaded = await uploadResumeToSignedUrl(
+          resumeFile,
+          "order",
+          setUploadProgress
+        );
+
+        setStatusLabel("Creating order...");
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: fullName.trim(),
+            email: email.trim().toLowerCase(),
+            whatsapp_number: whatsappNumber.trim(),
+            college_university: collegeUniversity.trim(),
+            degree_specialisation: degreeSpecialisation.trim(),
+            graduation_year: graduationYear,
+            career_status: careerStatus,
+            target_job_role: targetJobRole.trim(),
+            additional_requirements: additionalRequirements.trim(),
+            selected_plan: selectedPlan,
+            addons,
+            ...uploaded,
+            information_consent: true,
+            privacy_consent: true,
+          }),
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.orderId) {
+          throw new Error(
+            result.error || "Could not submit your order. Please try again."
+          );
+        }
+
+        activeOrder = {
+          orderId: String(result.orderId),
+          createdAt: String(result.created_at || new Date().toISOString()),
+          resumeName: uploaded.resume_original_name,
+          resumeSize: uploaded.resume_size_bytes,
+          selectedPlan,
+          addons: [...addons],
+          totalAmount: Number(result.total_amount ?? totalAmount),
+          fingerprint,
+        };
+        setPendingOrder(activeOrder);
+      }
+
+      setUploadProgress(null);
+      setStatusLabel("Preparing payment checkout...");
+
+      await loadRazorpayCheckoutScript();
+
+      const createOrderRes = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: fullName.trim(),
-          email: email.trim().toLowerCase(),
-          whatsapp_number: whatsappNumber.trim(),
-          college_university: collegeUniversity.trim(),
-          degree_specialisation: degreeSpecialisation.trim(),
-          graduation_year: graduationYear,
-          career_status: careerStatus,
-          target_job_role: targetJobRole.trim(),
-          additional_requirements: additionalRequirements.trim(),
-          selected_plan: selectedPlan,
-          addons,
-          ...uploaded,
-          information_consent: true,
-          privacy_consent: true,
+          orderId: activeOrder.orderId,
+          amount: activeOrder.totalAmount * 100,
+          currency: "INR",
         }),
       });
 
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      const razorpayOrderData = await createOrderRes.json().catch(() => ({}));
+      if (!createOrderRes.ok || !razorpayOrderData.order_id) {
         throw new Error(
-          result.error || "Could not submit your order. Please try again."
+          razorpayOrderData.error ||
+            "Could not start Razorpay checkout. Please try again."
         );
       }
 
-      setConfirmation({
-        orderId: String(result.orderId),
-        createdAt: String(result.created_at || new Date().toISOString()),
-        fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        whatsappNumber: whatsappNumber.trim(),
-        collegeUniversity: collegeUniversity.trim(),
-        degreeSpecialisation: degreeSpecialisation.trim(),
-        targetJobRole: targetJobRole.trim(),
-        resumeName: uploaded.resume_original_name,
-        resumeSize: uploaded.resume_size_bytes,
-        selected_plan: selectedPlan,
-        addons,
-        total_amount: Number(result.total_amount ?? totalAmount),
+      if (!window.Razorpay) {
+        throw new Error("Razorpay checkout is unavailable right now.");
+      }
+
+      const contactDigits = whatsappNumber.replace(/\D/g, "").slice(-10);
+      const savedOrder = activeOrder;
+      const shortOrderRef = savedOrder.orderId.slice(0, 8).toUpperCase();
+
+      const razorpay = new window.Razorpay({
+        key: razorpayKeyId,
+        amount: Number(razorpayOrderData.amount),
+        currency: String(razorpayOrderData.currency || "INR"),
+        name: "ResumeHelp",
+        description: `${PLANS[savedOrder.selectedPlan].name} — Order #${shortOrderRef}`,
+        order_id: String(razorpayOrderData.order_id),
+        prefill: {
+          name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          contact: contactDigits,
+        },
+        notes: {
+          resumehelp_order_id: savedOrder.orderId,
+          selected_plan: savedOrder.selectedPlan,
+        },
+        theme: {
+          color: "#1F3A8A",
+        },
+        modal: {
+          confirm_close: true,
+          ondismiss: () => {
+            setSubmitting(false);
+            setStatusLabel("");
+            setFormError(
+              `Payment was cancelled before completion. Your order details (#${shortOrderRef}) are saved — click Complete Payment below whenever you're ready.`
+            );
+          },
+        },
+        handler: async (paymentResponse) => {
+          setSubmitting(true);
+          setStatusLabel("Verifying payment...");
+          setFormError("");
+          try {
+            const verifyRes = await fetch("/api/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: savedOrder.orderId,
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
+              }),
+            });
+
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !verifyData.verified) {
+              throw new Error(
+                verifyData.error ||
+                  "Payment signature verification failed. Please contact support with your payment ID."
+              );
+            }
+
+            setPendingOrder(null);
+            setConfirmation({
+              orderId: savedOrder.orderId,
+              createdAt: savedOrder.createdAt,
+              paymentId: String(paymentResponse.razorpay_payment_id),
+              razorpayOrderId: String(paymentResponse.razorpay_order_id),
+              fullName: fullName.trim(),
+              email: email.trim().toLowerCase(),
+              whatsappNumber: whatsappNumber.trim(),
+              collegeUniversity: collegeUniversity.trim(),
+              degreeSpecialisation: degreeSpecialisation.trim(),
+              targetJobRole: targetJobRole.trim(),
+              resumeName: savedOrder.resumeName,
+              resumeSize: savedOrder.resumeSize,
+              selected_plan: savedOrder.selectedPlan,
+              addons: savedOrder.addons,
+              total_amount: savedOrder.totalAmount,
+            });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch (verifyErr) {
+            const msg =
+              verifyErr instanceof Error
+                ? verifyErr.message
+                : "Could not verify payment. Please contact support.";
+            setFormError(msg);
+          } finally {
+            setSubmitting(false);
+            setStatusLabel("");
+          }
+        },
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      razorpay.on("payment.failed", (failureResponse) => {
+        setSubmitting(false);
+        setStatusLabel("");
+        setFormError(
+          failureResponse.error?.description ||
+            "Payment failed. Please try again using UPI, Card, or NetBanking."
+        );
+      });
+
+      setStatusLabel("Waiting for payment in Razorpay...");
+      razorpay.open();
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : "Something went wrong. Please try again.";
       setFormError(message);
-    } finally {
       setSubmitting(false);
+      setStatusLabel("");
       setUploadProgress(null);
     }
   };
@@ -271,10 +448,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <span className="invoice-banner__eyebrow">
               Order Invoice #{invoiceRef}
             </span>
-            <h2>Thank you! Your order is confirmed.</h2>
+            <h2>Thank you! Your order and payment are confirmed.</h2>
             <p>
-              Our team will contact you soon on your submitted details to
-              complete UPI payment and get started on your resume.
+              Your payment has been verified automatically. Our team has your
+              resume details and will begin work shortly.
             </p>
           </div>
         </div>
@@ -295,8 +472,14 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             </div>
             <div className="invoice-status-item">
               <span className="invoice-label">Payment Status</span>
-              <span className="status-pill status-pill--pending">
-                Pending Verification
+              <span className="status-pill status-pill--paid">
+                Paid
+              </span>
+            </div>
+            <div className="invoice-status-item">
+              <span className="invoice-label">Payment ID</span>
+              <span className="invoice-value invoice-value--mono">
+                {confirmation.paymentId}
               </span>
             </div>
           </div>
@@ -357,7 +540,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             })}
 
             <div className="invoice-items__total">
-              <span>Total Payable</span>
+              <span>Total Paid</span>
               <span>{formatRupees(confirmation.total_amount)}</span>
             </div>
           </div>
@@ -366,17 +549,23 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <h2>What happens next?</h2>
             <ol className="order-steps">
               <li>
-                <strong>Our team will contact you soon</strong> on your
-                submitted number ({confirmation.whatsappNumber}) or email (
-                {confirmation.email}) to share UPI payment details.
+                Your online payment of{" "}
+                <strong>{formatRupees(confirmation.total_amount)}</strong> is
+                verified (Payment ID:{" "}
+                <span className="invoice-value--mono">
+                  {confirmation.paymentId}
+                </span>
+                ).
               </li>
               <li>
-                Once you complete the UPI payment, our team verifies it and
-                updates your order status.
+                {confirmation.selected_plan === "premium"
+                  ? `I'll message you on WhatsApp (${confirmation.whatsappNumber}) to confirm a time slot for your 15-20 minute personal call.`
+                  : "I've received your uploaded resume and details and will prepare your resume."}
               </li>
               <li>
-                Resume preparation begins immediately after payment verification
-                (work starts after payment is confirmed).
+                {confirmation.selected_plan === "premium"
+                  ? "Your resume will be delivered in PDF and editable Word formats within 3 days after the call."
+                  : "Your resume will be delivered in PDF and editable Word formats within 3 days."}
               </li>
             </ol>
           </div>
@@ -752,9 +941,14 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
           disabled={submitting}
         >
           {submitting
-            ? "Submitting Order..."
-            : `Submit Order - ${formatRupees(totalAmount)}`}
+            ? statusLabel || "Processing..."
+            : pendingOrder
+            ? `Complete Payment - ${formatRupees(totalAmount)}`
+            : `Proceed to Pay - ${formatRupees(totalAmount)}`}
         </button>
+        <p className="field__hint" style={{ marginTop: "0.5rem" }}>
+          Pay online via UPI, Cards, or NetBanking with Razorpay.
+        </p>
       </div>
     </form>
 
@@ -802,7 +996,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             ? "Includes 1 revision within 5 days of delivery."
             : "Includes 1 small fix within 5 days of delivery."}
         </li>
-        <li>Work begins after manual UPI payment verification.</li>
+        <li>Instant online payment via UPI, Cards, or NetBanking (Razorpay).</li>
       </ul>
     </aside>
   </div>
