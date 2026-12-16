@@ -137,9 +137,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const diagnostics = getRazorpayDiagnostics();
-    console.info("Razorpay create-order diagnostics:", diagnostics);
-
     const razorpay = getRazorpayClient();
     const rzpOrder = await razorpay.orders.create({
       amount: finalAmountPaise,
