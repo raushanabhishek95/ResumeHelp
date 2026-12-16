@@ -299,8 +299,9 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       }
 
       const razorpayKeyId =
+        String(razorpayOrderData.key_id || "").trim() ||
         process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() ||
-        String(razorpayOrderData.key_id || "").trim();
+        "";
 
       if (!razorpayKeyId) {
         throw new Error(

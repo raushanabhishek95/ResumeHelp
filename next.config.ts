@@ -61,6 +61,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/admin/payment-test",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           {

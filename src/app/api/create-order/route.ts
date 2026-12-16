@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getRazorpayClient,
   getRazorpayConfig,
+  getRazorpayDiagnostics,
   RazorpayConfigError,
 } from "@/lib/razorpay";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -24,14 +25,28 @@ const createOrderSchema = z.object({
   receipt: z.string().trim().min(1).max(40).optional(),
 });
 
-function getErrorStatusCode(err: unknown): number | null {
-  if (!err || typeof err !== "object") return null;
+interface RazorpayApiErrorDetails {
+  statusCode: number | null;
+  code: string | null;
+  description: string | null;
+}
+
+function getRazorpayErrorDetails(err: unknown): RazorpayApiErrorDetails {
+  if (!err || typeof err !== "object") {
+    return { statusCode: null, code: null, description: null };
+  }
   const record = err as {
     statusCode?: unknown;
     error?: { code?: unknown; description?: unknown };
   };
-  if (typeof record.statusCode === "number") return record.statusCode;
-  return null;
+  return {
+    statusCode: typeof record.statusCode === "number" ? record.statusCode : null,
+    code: typeof record.error?.code === "string" ? record.error.code : null,
+    description:
+      typeof record.error?.description === "string"
+        ? record.error.description
+        : null,
+  };
 }
 
 export async function POST(request: Request) {
@@ -122,6 +137,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const diagnostics = getRazorpayDiagnostics();
+    console.info("Razorpay create-order diagnostics:", diagnostics);
+
     const razorpay = getRazorpayClient();
     const rzpOrder = await razorpay.orders.create({
       amount: finalAmountPaise,
@@ -153,20 +171,33 @@ export async function POST(request: Request) {
       { status: 200 }
     );
   } catch (err) {
+    const diagnostics = getRazorpayDiagnostics();
+
     if (err instanceof RazorpayConfigError) {
+      console.error("Razorpay configuration missing:", diagnostics);
       return NextResponse.json({ error: err.message }, { status: 401 });
     }
 
-    const statusCode = getErrorStatusCode(err);
-    if (statusCode === 401) {
-      console.error("Razorpay authentication failed.");
+    const rzpErr = getRazorpayErrorDetails(err);
+    if (rzpErr.statusCode === 401) {
+      console.error("Razorpay authentication failed:", {
+        ...diagnostics,
+        httpStatusCode: rzpErr.statusCode,
+        razorpayErrorCode: rzpErr.code,
+        razorpayErrorDescription: rzpErr.description,
+      });
       return NextResponse.json(
         { error: "Payment gateway authentication failed." },
         { status: 401 }
       );
     }
 
-    console.error("Razorpay create-order error:", err);
+    console.error("Razorpay create-order error:", {
+      ...diagnostics,
+      httpStatusCode: rzpErr.statusCode,
+      razorpayErrorCode: rzpErr.code,
+      razorpayErrorDescription: rzpErr.description,
+    });
     return NextResponse.json(
       { error: "Could not initialize online payment. Please try again." },
       { status: 500 }
