@@ -43,8 +43,12 @@ export default async function OrderPage({
             <div className="notice notice--primary" style={{ marginTop: "1rem" }}>
               <p>
                 Our services are available for individuals aged 18 years and
-                above. Orders are covered by our{" "}
-                <Link href="/refund-policy">Refund &amp; Revision Policy</Link>.
+                above. Orders are governed by our{" "}
+                <Link href="/terms">Terms &amp; Conditions</Link> and{" "}
+                <Link href="/refund-policy">
+                  Refund &amp; Cancellation Policy
+                </Link>
+                .
               </p>
             </div>
           </div>

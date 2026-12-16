@@ -168,3 +168,23 @@ export const adminUpdateFreeCheckSchema = z.object({
   feedback_status: z.enum(FEEDBACK_STATUSES).optional(),
   admin_notes: z.string().trim().max(4000).nullable().optional(),
 });
+
+export const adminReconcileOrderSchema = z.object({
+  razorpay_payment_id: z
+    .string()
+    .trim()
+    .regex(/^pay_[A-Za-z0-9]+$/, "Enter a valid Razorpay Payment ID (starts with pay_).")
+    .optional(),
+});
+
+export const adminDeleteResumeSchema = z.object({
+  source: z.enum(["order", "free-check"]),
+  id: z.string().uuid("Invalid record ID."),
+  path: z
+    .string()
+    .trim()
+    .regex(
+      /^(orders|free-checks)\/\d{4}\/[a-z0-9-]+-[a-z0-9._-]+\.(pdf|doc|docx)$/i,
+      "Invalid resume storage path."
+    ),
+});

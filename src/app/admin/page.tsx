@@ -16,25 +16,19 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const session = await getAdminSession();
 
+  if (session.authorized && session.email) {
+    return <AdminDashboard adminEmail={session.email} />;
+  }
+
   return (
     <section className="section admin-page-section">
-      <div
-        className={
-          session.authorized && session.email
-            ? "container container--wide"
-            : "container"
-        }
-      >
-        {session.authorized && session.email ? (
-          <AdminDashboard adminEmail={session.email} />
-        ) : (
-          <AdminLoginForm
-            unauthorizedEmail={
-              session.reason === "forbidden" ? session.email : null
-            }
-            misconfigured={session.reason === "misconfigured"}
-          />
-        )}
+      <div className="container">
+        <AdminLoginForm
+          unauthorizedEmail={
+            session.reason === "forbidden" ? session.email : null
+          }
+          misconfigured={session.reason === "misconfigured"}
+        />
       </div>
     </section>
   );

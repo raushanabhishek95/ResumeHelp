@@ -48,10 +48,36 @@ export async function PATCH(
 
     const updates: Record<string, unknown> = {};
     if (parsed.data.payment_status !== undefined) {
+      if (
+        parsed.data.payment_status === "paid" &&
+        existingOrder.payment_status !== "paid"
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Payment capture cannot be marked manually from the frontend. Use 'Verify with Razorpay' to confirm server-side capture.",
+          },
+          { status: 403 }
+        );
+      }
+
+      if (
+        parsed.data.payment_status === "refunded" &&
+        existingOrder.payment_status !== "paid" &&
+        existingOrder.payment_status !== "refunded"
+      ) {
+        return NextResponse.json(
+          {
+            error: "Only a paid order can be marked as refunded.",
+          },
+          { status: 400 }
+        );
+      }
+
       updates.payment_status = parsed.data.payment_status;
       if (parsed.data.payment_status === "paid") {
         updates.paid_at = existingOrder.paid_at ?? new Date().toISOString();
-      } else {
+      } else if (parsed.data.payment_status !== "refunded") {
         updates.paid_at = null;
       }
     }

@@ -255,10 +255,10 @@ export default function HomePage() {
 
           <div className="notice how__notice">
             <p>
-              Free check: within 2-3 days. Student Standard: within 3 days of
-              receiving complete information. Student Premium: within 3 days
-              after your personal call. Delivery may take longer during my exam
-              period.
+              Free check: instant AI feedback report (up to 2 checks per day
+              with Google Sign-In). Student Standard: within 3 days of receiving
+              complete information. Student Premium: within 3 days after your
+              personal call. Delivery may take longer during my exam period.
             </p>
           </div>
         </div>
@@ -283,8 +283,8 @@ export default function HomePage() {
                 <li>Feedback on format and structure</li>
                 <li>Project and keyword suggestions</li>
                 <li>Suggestions for missing information</li>
-                <li>One free check per person</li>
-                <li>Delivery: within 2-3 days</li>
+                <li>Up to 2 free checks per day (Google Sign-In)</li>
+                <li>Delivery: instant AI assessment report</li>
               </ul>
               <FreeCheckPlanCta />
             </article>
@@ -658,7 +658,7 @@ export default function HomePage() {
               <span className="about-editorial__seal">R</span>
               <div>
                 <strong>ResumeHelp</strong>
-                <span>Student-run · India</span>
+                <span>Student-run · Patna, Bihar, India</span>
               </div>
             </div>
             <p className="about-editorial__quote">
@@ -713,11 +713,12 @@ export default function HomePage() {
               <summary>How long does it take to receive my resume?</summary>
               <div className="accordion__body">
                 <p>
-                  Free check: within 2-3 days. Student Standard: within 3 days
-                  of receiving your complete information. Student Premium:
-                  within 3 days after your personal call. I&apos;ll inform you
-                  if anything is missing or a delay occurs. Delivery may take
-                  longer during my exam period.
+                  Free check: instant AI readiness report after signing in with
+                  Google. Student Standard: within 3 days of receiving your
+                  complete information. Student Premium: within 3 days after
+                  your personal call. I&apos;ll inform you if anything is missing
+                  or a delay occurs. Delivery may take longer during my exam
+                  period.
                 </p>
               </div>
             </details>
@@ -739,8 +740,9 @@ export default function HomePage() {
               <summary>How can I make the payment?</summary>
               <div className="accordion__body">
                 <p>
-                  After you submit your order, I&apos;ll share the payment
-                  details. I start work after payment is confirmed.
+                  You pay online directly after submitting the order form via
+                  Razorpay (UPI, Cards, or NetBanking). I start work after
+                  payment is confirmed.
                 </p>
               </div>
             </details>
@@ -837,7 +839,8 @@ export default function HomePage() {
               <ul className="order__notes">
                 <li>
                   Both forms ask you to confirm your information is accurate and
-                  to agree to the <Link href="/privacy">Privacy Notice</Link>.
+                  to agree to the <Link href="/privacy">Privacy Policy</Link>{" "}
+                  and <Link href="/terms">Terms &amp; Conditions</Link>.
                 </li>
                 <li>My services are for users aged 18 or above.</li>
                 <li>
@@ -853,7 +856,7 @@ export default function HomePage() {
               <h3>How ordering works</h3>
               <ol className="order-steps">
                 <li>Fill the order form. It takes about 5 minutes.</li>
-                <li>You&apos;ll see payment details after you submit.</li>
+                <li>Complete online payment via Razorpay (UPI, Cards, NetBanking).</li>
                 <li>I start work after payment is confirmed.</li>
                 <li>Premium only: we book your call slot on WhatsApp.</li>
               </ol>

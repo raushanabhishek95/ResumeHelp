@@ -7,7 +7,15 @@ const WEBSITE_ID = `${SITE_URL}/#website`;
 interface PageSeoOptions {
   title: string;
   description: string;
-  path: "/" | "/free-resume-check" | "/order" | "/privacy" | "/refund-policy";
+  path:
+    | "/"
+    | "/free-resume-check"
+    | "/order"
+    | "/privacy"
+    | "/refund-policy"
+    | "/terms"
+    | "/contact"
+    | "/about";
 }
 
 export function buildPageMetadata({
@@ -72,6 +80,12 @@ const ORGANIZATION_ENTITY = {
     height: 512,
   },
   email: "ResumeHelpOfficial@proton.me",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Patna",
+    addressRegion: "Bihar",
+    addressCountry: "IN",
+  },
   areaServed: {
     "@type": "Country",
     name: "India",
@@ -234,7 +248,7 @@ export function getOrderJsonLd() {
 
 export function getLegalPageJsonLd(
   title: string,
-  path: "/privacy" | "/refund-policy",
+  path: "/privacy" | "/refund-policy" | "/terms" | "/contact" | "/about",
   breadcrumbLabel: string
 ) {
   return {

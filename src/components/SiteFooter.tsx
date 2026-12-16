@@ -7,7 +7,7 @@ export function SiteFooter() {
         <p className="site-footer__brand">ResumeHelp</p>
         <p className="site-footer__tagline">
           Helping college students and freshers present their skills, education
-          and experience with confidence.
+          and experience with confidence. Operated from Patna, Bihar, India.
         </p>
         <p className="site-footer__contact">
           Contact: Email{" "}
@@ -25,6 +25,9 @@ export function SiteFooter() {
               <Link href="/">Home</Link>
             </li>
             <li>
+              <Link href="/about">About Us</Link>
+            </li>
+            <li>
               <Link href="/#plans">Plans</Link>
             </li>
             <li>
@@ -37,13 +40,16 @@ export function SiteFooter() {
               <Link href="/free-resume-check">Free Check</Link>
             </li>
             <li>
-              <Link href="/#faq">FAQ</Link>
+              <Link href="/contact">Contact Us</Link>
             </li>
             <li>
-              <Link href="/privacy">Privacy Notice</Link>
+              <Link href="/privacy">Privacy Policy</Link>
             </li>
             <li>
-              <Link href="/refund-policy">Refund &amp; Revision Policy</Link>
+              <Link href="/terms">Terms &amp; Conditions</Link>
+            </li>
+            <li>
+              <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>
             </li>
           </ul>
         </nav>
