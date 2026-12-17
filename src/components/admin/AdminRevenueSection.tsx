@@ -8,7 +8,15 @@ import {
   type AdminSectionId,
   type OrderRecord,
 } from "@/lib/admin-types";
-import { ADDONS, formatRupees, getAddonLabels, getPlanLabel, normalizePlanId, PLANS } from "@/lib/pricing";
+import {
+  ADDON_PRICES_PAISE,
+  formatPaiseAsRupees,
+  getAddonLabels,
+  getPlanLabel,
+  normalizePlanId,
+  PLAN_PRICES_PAISE,
+  resolveOrderAmountPaise,
+} from "@/lib/pricing";
 import { HorizontalBreakdownBar, RevenueBarChart, type TrendBucket } from "./AdminCharts";
 
 interface AdminRevenueSectionProps {
@@ -28,43 +36,60 @@ export function AdminRevenueSection({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const metrics = useMemo(() => {
-    let capturedRevenue = 0;
-    let standardRevenue = 0;
-    let premiumRevenue = 0;
-    let linkedinAddonRevenue = 0;
-    let coverAddonRevenue = 0;
+    let capturedRevenuePaise = 0;
+    let standardRevenuePaise = 0;
+    let premiumRevenuePaise = 0;
+    let linkedinAddonRevenuePaise = 0;
+    let coverAddonRevenuePaise = 0;
+    let referralDiscountsPaise = 0;
     let paidCount = 0;
     let pendingCount = 0;
     let failedCount = 0;
     let refundedCount = 0;
-    let refundedAmount = 0;
+    let refundedAmountPaise = 0;
 
     const monthlyMap = new Map<string, { revenue: number; count: number }>();
 
     for (const o of scopedOrders) {
+      const orderPaise = resolveOrderAmountPaise(o);
       if (o.payment_status === "paid") {
         paidCount += 1;
-        capturedRevenue += o.total_amount;
+        capturedRevenuePaise += orderPaise;
+        referralDiscountsPaise += Number(o.referral_discount_paise ?? 0);
 
         const planId = normalizePlanId(o.selected_plan);
-        if (planId === "standard") {
-          standardRevenue += PLANS.standard.price;
-        } else if (planId === "premium") {
-          premiumRevenue += PLANS.premium.price;
-        }
-
         const addonLabels = getAddonLabels(o.addons);
-        for (const label of addonLabels) {
-          if (label === ADDONS.linkedin.name) {
-            linkedinAddonRevenue += ADDONS.linkedin.price;
-          } else if (label === ADDONS.cover_letter.name) {
-            coverAddonRevenue += ADDONS.cover_letter.price;
+        const hasLinkedin = addonLabels.some((l) =>
+          l.toLowerCase().includes("linkedin")
+        );
+        const hasCover = addonLabels.some((l) =>
+          l.toLowerCase().includes("cover")
+        );
+
+        const planGross = planId ? PLAN_PRICES_PAISE[planId] : 0;
+        const linkedinGross = hasLinkedin ? ADDON_PRICES_PAISE.linkedin : 0;
+        const coverGross = hasCover ? ADDON_PRICES_PAISE.cover_letter : 0;
+        const grossSum = planGross + linkedinGross + coverGross;
+
+        if (grossSum > 0) {
+          const planNet = Math.round((planGross * orderPaise) / grossSum);
+          const linkedinNet = Math.round(
+            (linkedinGross * orderPaise) / grossSum
+          );
+          const coverNet = orderPaise - planNet - linkedinNet;
+
+          if (planId === "standard") {
+            standardRevenuePaise += planNet;
+          } else if (planId === "premium") {
+            premiumRevenuePaise += planNet;
           }
+          linkedinAddonRevenuePaise += linkedinNet;
+          coverAddonRevenuePaise += coverNet;
         }
 
         const monthKey = (o.paid_at ?? o.created_at).slice(0, 7);
         const cur = monthlyMap.get(monthKey) ?? { revenue: 0, count: 0 };
-        cur.revenue += o.total_amount;
+        cur.revenue += orderPaise / 100;
         cur.count += 1;
         monthlyMap.set(monthKey, cur);
       } else if (o.payment_status === "pending") {
@@ -73,7 +98,7 @@ export function AdminRevenueSection({
         failedCount += 1;
       } else if (o.payment_status === "refunded") {
         refundedCount += 1;
-        refundedAmount += o.total_amount;
+        refundedAmountPaise += orderPaise;
       }
     }
 
@@ -82,7 +107,7 @@ export function AdminRevenueSection({
       .map(([month, v]) => ({
         key: month,
         label: month,
-        value: v.revenue,
+        value: Math.round(v.revenue),
         secondaryValue: v.count,
       }));
 
@@ -91,20 +116,21 @@ export function AdminRevenueSection({
         ? Math.round((paidCount / scopedOrders.length) * 100)
         : 0;
 
-    const addonsTotal = linkedinAddonRevenue + coverAddonRevenue;
+    const addonsTotalPaise = linkedinAddonRevenuePaise + coverAddonRevenuePaise;
 
     return {
-      capturedRevenue,
-      standardRevenue,
-      premiumRevenue,
-      linkedinAddonRevenue,
-      coverAddonRevenue,
-      addonsTotal,
+      capturedRevenuePaise,
+      standardRevenuePaise,
+      premiumRevenuePaise,
+      linkedinAddonRevenuePaise,
+      coverAddonRevenuePaise,
+      addonsTotalPaise,
+      referralDiscountsPaise,
       paidCount,
       pendingCount,
       failedCount,
       refundedCount,
-      refundedAmount,
+      refundedAmountPaise,
       captureRate,
       monthlyBuckets,
     };
@@ -142,41 +168,44 @@ export function AdminRevenueSection({
         <div className="rh-kpi-card">
           <span className="rh-kpi-label">Captured Revenue</span>
           <strong className="rh-kpi-value rh-kpi-value--accent">
-            {formatRupees(metrics.capturedRevenue)}
+            {formatPaiseAsRupees(metrics.capturedRevenuePaise)}
           </strong>
           <span className="rh-kpi-meta">
             {metrics.paidCount} captured payments ({metrics.captureRate}% capture)
+            {metrics.referralDiscountsPaise > 0
+              ? ` · ${formatPaiseAsRupees(metrics.referralDiscountsPaise)} referral discounts`
+              : ""}
           </span>
         </div>
 
         <div className="rh-kpi-card">
-          <span className="rh-kpi-label">Premium vs Standard</span>
+          <span className="rh-kpi-label">Premium vs Standard (Net)</span>
           <strong className="rh-kpi-value rh-kpi-value--primary">
-            {formatRupees(metrics.premiumRevenue)}
+            {formatPaiseAsRupees(metrics.premiumRevenuePaise)}
           </strong>
           <span className="rh-kpi-meta">
-            Standard base: {formatRupees(metrics.standardRevenue)}
+            Standard net: {formatPaiseAsRupees(metrics.standardRevenuePaise)}
           </span>
         </div>
 
         <div className="rh-kpi-card">
-          <span className="rh-kpi-label">Add-On Revenue</span>
+          <span className="rh-kpi-label">Add-On Revenue (Net)</span>
           <strong className="rh-kpi-value">
-            {formatRupees(metrics.addonsTotal)}
+            {formatPaiseAsRupees(metrics.addonsTotalPaise)}
           </strong>
           <span className="rh-kpi-meta">
-            LinkedIn {formatRupees(metrics.linkedinAddonRevenue)} · Cover Letter{" "}
-            {formatRupees(metrics.coverAddonRevenue)}
+            LinkedIn {formatPaiseAsRupees(metrics.linkedinAddonRevenuePaise)} · Cover Letter{" "}
+            {formatPaiseAsRupees(metrics.coverAddonRevenuePaise)}
           </span>
         </div>
 
         <div className="rh-kpi-card">
           <span className="rh-kpi-label">Refunds &amp; Failed</span>
           <strong className="rh-kpi-value rh-kpi-value--warning">
-            {formatRupees(metrics.refundedAmount)}
+            {formatPaiseAsRupees(metrics.refundedAmountPaise)}
           </strong>
           <span className="rh-kpi-meta">
-            {metrics.refundedCount} refunded · {metrics.failedCount} failed
+            {metrics.refundedCount} refunded (excluded) · {metrics.failedCount} failed
           </span>
         </div>
       </div>
@@ -205,29 +234,29 @@ export function AdminRevenueSection({
           <HorizontalBreakdownBar
             items={[
               {
-                label: "Student Premium Base (₹699)",
-                valueText: formatRupees(metrics.premiumRevenue),
+                label: "Student Premium Net (₹699 base)",
+                valueText: formatPaiseAsRupees(metrics.premiumRevenuePaise),
                 ratio:
-                  metrics.capturedRevenue > 0
-                    ? metrics.premiumRevenue / metrics.capturedRevenue
+                  metrics.capturedRevenuePaise > 0
+                    ? metrics.premiumRevenuePaise / metrics.capturedRevenuePaise
                     : 0,
                 tone: "navy",
               },
               {
-                label: "Student Standard Base (₹249)",
-                valueText: formatRupees(metrics.standardRevenue),
+                label: "Student Standard Net (₹249 base)",
+                valueText: formatPaiseAsRupees(metrics.standardRevenuePaise),
                 ratio:
-                  metrics.capturedRevenue > 0
-                    ? metrics.standardRevenue / metrics.capturedRevenue
+                  metrics.capturedRevenuePaise > 0
+                    ? metrics.standardRevenuePaise / metrics.capturedRevenuePaise
                     : 0,
                 tone: "teal",
               },
               {
-                label: "LinkedIn & Cover Letter Add-ons (₹99 each)",
-                valueText: formatRupees(metrics.addonsTotal),
+                label: "LinkedIn & Cover Letter Add-ons Net (₹99 base)",
+                valueText: formatPaiseAsRupees(metrics.addonsTotalPaise),
                 ratio:
-                  metrics.capturedRevenue > 0
-                    ? metrics.addonsTotal / metrics.capturedRevenue
+                  metrics.capturedRevenuePaise > 0
+                    ? metrics.addonsTotalPaise / metrics.capturedRevenuePaise
                     : 0,
                 tone: "amber",
               },
@@ -307,7 +336,9 @@ export function AdminRevenueSection({
                         : ""}
                     </td>
                     <td className="rh-mono">
-                      <strong>{formatRupees(o.total_amount)}</strong>
+                      <strong>
+                        {formatPaiseAsRupees(resolveOrderAmountPaise(o))}
+                      </strong>
                     </td>
                     <td>
                       <span

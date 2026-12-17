@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { calculateOrderTotal } from "@/lib/pricing";
+import { resolveOrderAmountPaise } from "@/lib/pricing";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminUpdateOrderSchema } from "@/lib/validation";
 
@@ -113,7 +113,7 @@ export async function PATCH(
     return NextResponse.json({
       order: {
         ...data,
-        total_amount: calculateOrderTotal(data.selected_plan, data.addons),
+        total_amount: resolveOrderAmountPaise(data) / 100,
       },
     });
   } catch (err) {

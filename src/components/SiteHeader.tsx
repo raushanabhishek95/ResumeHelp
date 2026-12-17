@@ -9,6 +9,8 @@ import {
   signInWithGoogleOAuth,
 } from "@/lib/supabase/browser";
 
+import { REFERRAL_CODE_REGEX } from "@/lib/validation";
+
 export function SiteHeader() {
   const pathname = usePathname();
   const isHome = pathname === "/";
@@ -28,6 +30,18 @@ export function SiteHeader() {
 
   useEffect(() => {
     setMenuOpen(false);
+    if (process.env.NEXT_PUBLIC_REFERRAL_ENABLED !== "true") return;
+    try {
+      const refParam = new URLSearchParams(window.location.search)
+        .get("ref")
+        ?.trim()
+        .toUpperCase();
+      if (refParam && REFERRAL_CODE_REGEX.test(refParam)) {
+        window.sessionStorage.setItem("rh_referral_code", refParam);
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -188,6 +202,17 @@ export function SiteHeader() {
                 Free Check
               </Link>
             </li>
+            {process.env.NEXT_PUBLIC_REFERRAL_ENABLED === "true" && (
+              <li>
+                <Link
+                  href="/referral"
+                  className={`site-nav__link${pathname === "/referral" ? " is-active" : ""}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Refer &amp; Earn
+                </Link>
+              </li>
+            )}
             <li>
               <Link
                 href={isHome ? "#faq" : "/#faq"}

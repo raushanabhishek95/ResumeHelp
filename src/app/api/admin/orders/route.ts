@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { calculateOrderTotal } from "@/lib/pricing";
+import { resolveOrderAmountPaise } from "@/lib/pricing";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export async function GET(request: Request) {
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     const orders = (data ?? [])
       .map((row) => ({
         ...row,
-        total_amount: calculateOrderTotal(row.selected_plan, row.addons),
+        total_amount: resolveOrderAmountPaise(row) / 100,
       }))
       .filter((row) => {
         if (!search) return true;
@@ -50,7 +50,8 @@ export async function GET(request: Request) {
           String(row.full_name ?? "").toLowerCase().includes(search) ||
           String(row.email ?? "").toLowerCase().includes(search) ||
           String(row.whatsapp_number ?? "").toLowerCase().includes(search) ||
-          String(row.payment_reference ?? "").toLowerCase().includes(search)
+          String(row.payment_reference ?? "").toLowerCase().includes(search) ||
+          String(row.referral_code ?? "").toLowerCase().includes(search)
         );
       });
 

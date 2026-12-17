@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { calculateOrderTotal } from "@/lib/pricing";
+import { resolveOrderAmountPaise } from "@/lib/pricing";
 import { getRazorpayClient, RazorpayConfigError } from "@/lib/razorpay";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { adminReconcileOrderSchema } from "@/lib/validation";
@@ -58,8 +58,7 @@ export async function POST(
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
-    const expectedPaise =
-      calculateOrderTotal(order.selected_plan, order.addons) * 100;
+    const expectedPaise = resolveOrderAmountPaise(order);
     const storedRzpOrderId = extractRazorpayOrderId(order.payment_reference);
     const manualPaymentId = parsed.data.razorpay_payment_id;
 
@@ -127,7 +126,7 @@ export async function POST(
             "No payment attempt was found on Razorpay for this order yet.",
           order: {
             ...order,
-            total_amount: calculateOrderTotal(order.selected_plan, order.addons),
+            total_amount: expectedPaise / 100,
           },
         },
         { status: 200 }
@@ -156,7 +155,10 @@ export async function POST(
     let nextPaidAt = order.paid_at;
     let syncMessage = `Razorpay status: ${matchedPayment.status}`;
 
-    if (matchedPayment.status === "captured") {
+    if (
+      matchedPayment.status === "captured" &&
+      order.payment_status !== "refunded"
+    ) {
       nextPaymentStatus = "paid";
       nextPaidAt =
         order.paid_at ??
@@ -200,7 +202,7 @@ export async function POST(
       razorpayMethod: matchedPayment.method ?? null,
       order: {
         ...updated,
-        total_amount: calculateOrderTotal(updated.selected_plan, updated.addons),
+        total_amount: resolveOrderAmountPaise(updated) / 100,
       },
     });
   } catch (err) {

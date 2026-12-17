@@ -7,6 +7,7 @@ export type AdminSectionId =
   | "resumes"
   | "free-checks"
   | "revenue"
+  | "referrals"
   | "insights"
   | "settings";
 
@@ -40,6 +41,79 @@ export interface OrderRecord {
   paid_at: string | null;
   order_status: string;
   admin_notes: string | null;
+  referral_code?: string | null;
+  original_subtotal_paise?: number | null;
+  referral_discount_paise?: number | null;
+  final_amount_paise?: number | null;
+}
+
+export interface AdminReferralProfileRow {
+  user_id: string;
+  email: string;
+  referral_code: string;
+  upi_id: string | null;
+  is_active: boolean;
+  created_at: string;
+  successful_referrals: number;
+  reversed_referrals: number;
+  total_earned_paise: number;
+  reversed_paise: number;
+  available_balance_paise: number;
+  reserved_balance_paise: number;
+  paid_out_paise: number;
+}
+
+export interface AdminReferralCommissionRow {
+  id: string;
+  referrer_user_id: string;
+  referrer_email: string;
+  referrer_code: string;
+  order_id: string;
+  customer_name: string;
+  customer_email: string;
+  plan_label: string;
+  addon_labels: string[];
+  order_payment_status: string;
+  commission_amount_paise: number;
+  status: "available" | "reversed";
+  created_at: string;
+  reversed_at: string | null;
+}
+
+export interface AdminReferralPayoutRow {
+  id: string;
+  referrer_user_id: string;
+  referrer_email: string;
+  referrer_code: string;
+  amount_paise: number;
+  upi_id: string;
+  status: "requested" | "paid" | "rejected";
+  transaction_reference: string | null;
+  admin_notes: string | null;
+  created_at: string;
+  processed_at: string | null;
+}
+
+export interface AdminReferralTransactionRow {
+  id: string;
+  user_id: string;
+  referrer_email: string;
+  referrer_code: string;
+  transaction_type: string;
+  amount_paise: number;
+  reference_type: string;
+  reference_id: string;
+  description: string;
+  created_at: string;
+}
+
+export interface AdminReferralsPayload {
+  migrationPending: boolean;
+  profiles: AdminReferralProfileRow[];
+  commissions: AdminReferralCommissionRow[];
+  payoutRequests: AdminReferralPayoutRow[];
+  transactions: AdminReferralTransactionRow[];
+  missingCommissionOrdersCount: number;
 }
 
 export interface FreeCheckRecord {

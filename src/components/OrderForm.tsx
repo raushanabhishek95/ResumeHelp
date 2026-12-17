@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ConsentCheckboxes } from "@/components/ConsentCheckboxes";
 import { ResumeUploader } from "@/components/ResumeUploader";
 import { formatFileSize, validateResumeFileClient } from "@/lib/file-validation";
 import {
   ADDONS,
   type AddonId,
-  calculateOrderTotal,
+  calculateOrderPricingPaise,
+  formatPaiseAsRupees,
   formatRupees,
   getPlanLabel,
   type PlanId,
@@ -16,10 +17,16 @@ import {
 } from "@/lib/pricing";
 import { loadRazorpayCheckoutScript } from "@/lib/razorpay-client";
 import { uploadResumeToSignedUrl } from "@/lib/upload-client";
-import { CAREER_STATUSES, GRADUATION_YEARS } from "@/lib/validation";
+import {
+  CAREER_STATUSES,
+  GRADUATION_YEARS,
+  REFERRAL_CODE_REGEX,
+} from "@/lib/validation";
 
 interface OrderFormProps {
   initialPlan?: PlanId;
+  initialReferralCode?: string;
+  referralEnabled?: boolean;
 }
 
 interface PendingOrderRecord {
@@ -29,7 +36,10 @@ interface PendingOrderRecord {
   resumeSize: number;
   selectedPlan: PlanId;
   addons: AddonId[];
-  totalAmount: number;
+  originalSubtotalPaise: number;
+  referralDiscountPaise: number;
+  finalAmountPaise: number;
+  referralCode: string | null;
   fingerprint: string;
 }
 
@@ -48,7 +58,10 @@ interface OrderConfirmation {
   resumeSize: number;
   selected_plan: PlanId;
   addons: AddonId[];
-  total_amount: number;
+  originalSubtotalPaise: number;
+  referralDiscountPaise: number;
+  appliedReferralCode: string | null;
+  totalAmountPaise: number;
 }
 
 const TARGET_ROLE_EXAMPLES = [
@@ -68,7 +81,11 @@ function formatInvoiceDate(iso: string): string {
   });
 }
 
-export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
+export function OrderForm({
+  initialPlan = "standard",
+  initialReferralCode = "",
+  referralEnabled = false,
+}: OrderFormProps) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
@@ -82,6 +99,16 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(initialPlan);
   const [addons, setAddons] = useState<AddonId[]>([]);
   const [noneAddonSelected, setNoneAddonSelected] = useState(true);
+
+  const [referralInput, setReferralInput] = useState(
+    referralEnabled ? initialReferralCode : ""
+  );
+  const [appliedReferralCode, setAppliedReferralCode] = useState<string | null>(
+    null
+  );
+  const [referralBusy, setReferralBusy] = useState(false);
+  const [referralError, setReferralError] = useState("");
+  const [referralNotice, setReferralNotice] = useState("");
 
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -100,7 +127,105 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
     null
   );
 
-  const totalAmount = calculateOrderTotal(selectedPlan, addons);
+  const effectiveReferral = Boolean(referralEnabled && appliedReferralCode);
+  const pricing = calculateOrderPricingPaise({
+    planValue: selectedPlan,
+    addonsValue: addons,
+    hasReferralDiscount: effectiveReferral,
+  });
+
+  const validateAndApplyReferralCode = useCallback(
+    async (rawCode: string, buyerEmail?: string) => {
+      if (!referralEnabled) return;
+      const code = rawCode.trim().toUpperCase();
+      setReferralError("");
+      setReferralNotice("");
+
+      if (!code) {
+        setReferralError("Please enter a referral code.");
+        return;
+      }
+      if (!REFERRAL_CODE_REGEX.test(code)) {
+        setReferralError("Invalid referral code format (example: RHXXXX99).");
+        return;
+      }
+
+      setReferralBusy(true);
+      try {
+        const res = await fetch("/api/referral/validate-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            referral_code: code,
+            email:
+              buyerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim())
+                ? buyerEmail.trim().toLowerCase()
+                : undefined,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.valid) {
+          setAppliedReferralCode(null);
+          setReferralError(
+            json.error || "This referral code could not be applied."
+          );
+          return;
+        }
+        setAppliedReferralCode(String(json.referral_code));
+        setReferralInput(String(json.referral_code));
+        setReferralNotice(
+          `Referral code ${json.referral_code} applied — 25% discount active.`
+        );
+        try {
+          window.sessionStorage.setItem(
+            "rh_referral_code",
+            String(json.referral_code)
+          );
+        } catch {
+          // Ignore storage restrictions
+        }
+      } catch {
+        setReferralError("Could not validate referral code. Please try again.");
+      } finally {
+        setReferralBusy(false);
+      }
+    },
+    [referralEnabled]
+  );
+
+  useEffect(() => {
+    if (!referralEnabled) return;
+    let codeToApply = initialReferralCode.trim().toUpperCase();
+    if (!codeToApply) {
+      try {
+        const stored = window.sessionStorage
+          .getItem("rh_referral_code")
+          ?.trim()
+          .toUpperCase();
+        if (stored && REFERRAL_CODE_REGEX.test(stored)) {
+          codeToApply = stored;
+          setReferralInput(stored);
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+    if (codeToApply) {
+      validateAndApplyReferralCode(codeToApply);
+    }
+  }, [referralEnabled, initialReferralCode, validateAndApplyReferralCode]);
+
+  const handleRemoveReferralCode = () => {
+    setAppliedReferralCode(null);
+    setReferralInput("");
+    setReferralError("");
+    setReferralNotice("");
+    try {
+      window.sessionStorage.removeItem("rh_referral_code");
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
 
   const toggleAddon = (id: AddonId) => {
     setNoneAddonSelected(false);
@@ -133,7 +258,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
         `${ADDONS[addonId].shortLabel} ${formatRupees(ADDONS[addonId].price)}`
       );
     }
-    return `${parts.join(" + ")} = ${formatRupees(totalAmount)}`;
+    if (pricing.referralDiscountPaise > 0) {
+      return `${parts.join(" + ")} - 25% Referral (${formatPaiseAsRupees(pricing.referralDiscountPaise)}) = ${formatPaiseAsRupees(pricing.finalAmountPaise)}`;
+    }
+    return `${parts.join(" + ")} = ${formatPaiseAsRupees(pricing.finalAmountPaise)}`;
   };
 
   const validateClient = (): boolean => {
@@ -200,6 +328,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       additionalRequirements: additionalRequirements.trim(),
       selectedPlan,
       addons: [...addons].sort(),
+      referralCode: referralEnabled ? appliedReferralCode ?? "" : "",
       file: resumeFile
         ? `${resumeFile.name}:${resumeFile.size}:${resumeFile.lastModified}`
         : "",
@@ -249,6 +378,8 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             additional_requirements: additionalRequirements.trim(),
             selected_plan: selectedPlan,
             addons,
+            referral_code:
+              referralEnabled && appliedReferralCode ? appliedReferralCode : "",
             ...uploaded,
             information_consent: true,
             privacy_consent: true,
@@ -257,10 +388,26 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
 
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.orderId) {
-          throw new Error(
-            result.error || "Could not submit your order. Please try again."
-          );
+          const msg =
+            result.error || "Could not submit your order. Please try again.";
+          if (/referral/i.test(msg)) {
+            setReferralError(msg);
+          }
+          throw new Error(msg);
         }
+
+        const serverFinalPaise =
+          typeof result.final_amount_paise === "number"
+            ? result.final_amount_paise
+            : pricing.finalAmountPaise;
+        const serverSubtotalPaise =
+          typeof result.original_subtotal_paise === "number"
+            ? result.original_subtotal_paise
+            : pricing.originalSubtotalPaise;
+        const serverDiscountPaise =
+          typeof result.referral_discount_paise === "number"
+            ? result.referral_discount_paise
+            : pricing.referralDiscountPaise;
 
         activeOrder = {
           orderId: String(result.orderId),
@@ -269,7 +416,13 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
           resumeSize: uploaded.resume_size_bytes,
           selectedPlan,
           addons: [...addons],
-          totalAmount: Number(result.total_amount ?? totalAmount),
+          originalSubtotalPaise: serverSubtotalPaise,
+          referralDiscountPaise: serverDiscountPaise,
+          finalAmountPaise: serverFinalPaise,
+          referralCode:
+            typeof result.referral_code === "string" && result.referral_code
+              ? result.referral_code
+              : null,
           fingerprint,
         };
         setPendingOrder(activeOrder);
@@ -285,7 +438,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: activeOrder.orderId,
-          amount: activeOrder.totalAmount * 100,
+          amount: activeOrder.finalAmountPaise,
           currency: "INR",
         }),
       });
@@ -371,6 +524,11 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             }
 
             setPendingOrder(null);
+            try {
+              window.sessionStorage.removeItem("rh_referral_code");
+            } catch {
+              // Ignore storage restrictions
+            }
             setConfirmation({
               orderId: savedOrder.orderId,
               createdAt: savedOrder.createdAt,
@@ -386,7 +544,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
               resumeSize: savedOrder.resumeSize,
               selected_plan: savedOrder.selectedPlan,
               addons: savedOrder.addons,
-              total_amount: savedOrder.totalAmount,
+              originalSubtotalPaise: savedOrder.originalSubtotalPaise,
+              referralDiscountPaise: savedOrder.referralDiscountPaise,
+              appliedReferralCode: savedOrder.referralCode,
+              totalAmountPaise: savedOrder.finalAmountPaise,
             });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } catch (verifyErr) {
@@ -542,9 +703,24 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
               );
             })}
 
+            {confirmation.referralDiscountPaise > 0 && (
+              <div className="invoice-items__row">
+                <div>
+                  <strong>
+                    Referral Discount (
+                    {confirmation.appliedReferralCode ?? "CODE"} — 25% off)
+                  </strong>
+                  <p className="field__hint">Applied to plan and add-ons</p>
+                </div>
+                <span className="invoice-items__amount">
+                  -{formatPaiseAsRupees(confirmation.referralDiscountPaise)}
+                </span>
+              </div>
+            )}
+
             <div className="invoice-items__total">
               <span>Total Paid</span>
-              <span>{formatRupees(confirmation.total_amount)}</span>
+              <span>{formatPaiseAsRupees(confirmation.totalAmountPaise)}</span>
             </div>
           </div>
 
@@ -553,8 +729,8 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <ol className="order-steps">
               <li>
                 Your online payment of{" "}
-                <strong>{formatRupees(confirmation.total_amount)}</strong> is
-                verified (Payment ID:{" "}
+                <strong>{formatPaiseAsRupees(confirmation.totalAmountPaise)}</strong>{" "}
+                is verified (Payment ID:{" "}
                 <span className="invoice-value--mono">
                   {confirmation.paymentId}
                 </span>
@@ -910,10 +1086,68 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
         <div className="price-summary" aria-live="polite">
           <p className="price-summary__breakdown">{buildBreakdownText()}</p>
           <p className="price-summary__total">
-            Total Payable: {formatRupees(totalAmount)}
+            Total Payable: {formatPaiseAsRupees(pricing.finalAmountPaise)}
           </p>
         </div>
       </div>
+
+      {referralEnabled && (
+        <div className="form-section">
+          <h2 className="form-section__title">
+            <span className="form-section__step" aria-hidden="true">04B</span>
+            Referral Code (Optional — Save 25%)
+          </h2>
+          <p className="field__hint" style={{ marginBottom: "0.75rem" }}>
+            Have a friend&apos;s referral code? Apply it for an instant 25%
+            discount on your plan and add-ons. Cannot be combined with the 10%
+            group discount.
+          </p>
+          <div className="ref-apply-row">
+            <input
+              type="text"
+              className="field__input ref-code-input"
+              placeholder="Enter referral code (e.g. RHXXXX99)"
+              maxLength={14}
+              value={referralInput}
+              disabled={submitting || referralBusy || Boolean(appliedReferralCode)}
+              onChange={(e) => {
+                setReferralInput(e.target.value.toUpperCase());
+                setReferralError("");
+              }}
+              aria-label="Referral code"
+            />
+            {appliedReferralCode ? (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                disabled={submitting}
+                onClick={handleRemoveReferralCode}
+              >
+                Remove
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                disabled={submitting || referralBusy || !referralInput.trim()}
+                onClick={() => validateAndApplyReferralCode(referralInput, email)}
+              >
+                {referralBusy ? "Checking..." : "Apply Code"}
+              </button>
+            )}
+          </div>
+          {referralError && (
+            <p className="field__error" role="alert" style={{ marginTop: "0.4rem" }}>
+              {referralError}
+            </p>
+          )}
+          {referralNotice && (
+            <p className="ref-apply-success" role="status" style={{ marginTop: "0.4rem" }}>
+              {referralNotice} (Saving {formatPaiseAsRupees(pricing.referralDiscountPaise)})
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="form-section">
         <h2 className="form-section__title">
@@ -962,8 +1196,8 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
           {submitting
             ? statusLabel || "Processing..."
             : pendingOrder
-            ? `Complete Payment - ${formatRupees(totalAmount)}`
-            : `Proceed to Pay - ${formatRupees(totalAmount)}`}
+            ? `Complete Payment - ${formatPaiseAsRupees(pendingOrder.finalAmountPaise)}`
+            : `Proceed to Pay - ${formatPaiseAsRupees(pricing.finalAmountPaise)}`}
         </button>
         <p className="field__hint" style={{ marginTop: "0.5rem" }}>
           Pay online via UPI, Cards, or NetBanking with Razorpay.
@@ -996,11 +1230,17 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <span>None</span>
           </div>
         )}
+        {pricing.referralDiscountPaise > 0 && (
+          <div className="order-sidebar__row order-sidebar__row--discount">
+            <span>Referral ({appliedReferralCode} · 25% off)</span>
+            <strong>-{formatPaiseAsRupees(pricing.referralDiscountPaise)}</strong>
+          </div>
+        )}
       </div>
 
       <div className="order-sidebar__total">
         <span>Total Payable</span>
-        <strong>{formatRupees(totalAmount)}</strong>
+        <strong>{formatPaiseAsRupees(pricing.finalAmountPaise)}</strong>
       </div>
 
       <ul className="order-sidebar__notes">

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { OrderForm } from "@/components/OrderForm";
 import { normalizePlanId } from "@/lib/pricing";
+import { isReferralFeatureEnabled } from "@/lib/referral-server";
 import { buildPageMetadata, getOrderJsonLd } from "@/lib/seo";
+import { REFERRAL_CODE_REGEX } from "@/lib/validation";
 
 export const metadata = buildPageMetadata({
   title: "Order ATS-Friendly Fresher Resume (From ₹249) | ResumeHelp",
@@ -14,10 +16,14 @@ export const metadata = buildPageMetadata({
 export default async function OrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; ref?: string }>;
 }) {
   const params = await searchParams;
   const initialPlan = normalizePlanId(params.plan) ?? "standard";
+  const referralEnabled = isReferralFeatureEnabled();
+  const rawRef = typeof params.ref === "string" ? params.ref.trim().toUpperCase() : "";
+  const initialReferralCode =
+    referralEnabled && REFERRAL_CODE_REGEX.test(rawRef) ? rawRef : "";
 
   return (
     <>
@@ -53,7 +59,11 @@ export default async function OrderPage({
             </div>
           </div>
 
-          <OrderForm initialPlan={initialPlan} />
+          <OrderForm
+            initialPlan={initialPlan}
+            initialReferralCode={initialReferralCode}
+            referralEnabled={referralEnabled}
+          />
         </div>
       </section>
     </>

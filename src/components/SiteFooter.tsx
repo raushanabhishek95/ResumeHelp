@@ -60,6 +60,11 @@ export function SiteFooter() {
               <li>
                 <Link href="/#plans">Plans &amp; Add-ons</Link>
               </li>
+              {process.env.NEXT_PUBLIC_REFERRAL_ENABLED === "true" && (
+                <li>
+                  <Link href="/referral">Refer &amp; Earn</Link>
+                </li>
+              )}
             </ul>
           </div>
 

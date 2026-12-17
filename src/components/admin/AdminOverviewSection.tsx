@@ -14,7 +14,13 @@ import {
   type FreeCheckRecord,
   type OrderRecord,
 } from "@/lib/admin-types";
-import { formatRupees, getPlanLabel } from "@/lib/pricing";
+import {
+  formatPaiseAsRupees,
+  formatRupees,
+  getPlanLabel,
+  normalizePlanId,
+  resolveOrderAmountPaise,
+} from "@/lib/pricing";
 import {
   DualVolumeChart,
   HorizontalBreakdownBar,
@@ -58,7 +64,7 @@ export function AdminOverviewSection({
   onNavigate,
 }: AdminOverviewSectionProps) {
   const metrics = useMemo(() => {
-    let capturedRevenue = 0;
+    let capturedRevenuePaise = 0;
     let paidOrders = 0;
     let pendingOrders = 0;
     let pendingWorkCount = 0;
@@ -70,7 +76,7 @@ export function AdminOverviewSection({
     for (const o of scopedOrders) {
       if (o.payment_status === "paid") {
         paidOrders += 1;
-        capturedRevenue += o.total_amount;
+        capturedRevenuePaise += resolveOrderAmountPaise(o);
       }
       if (o.payment_status === "pending" && o.order_status !== "cancelled") {
         pendingOrders += 1;
@@ -94,7 +100,7 @@ export function AdminOverviewSection({
         (o.order_status === "new" || o.order_status === "in_progress")
       ) {
         pendingWorkCount += 1;
-        if (o.selected_plan === "premium" && o.order_status === "new") {
+        if (normalizePlanId(o.selected_plan) === "premium" && o.order_status === "new") {
           premiumCallPendingCount += 1;
         }
       }
@@ -121,11 +127,12 @@ export function AdminOverviewSection({
       scopedCustomerEmails.add(c.email.trim().toLowerCase());
     }
 
-    const avgOrderValue = paidOrders > 0 ? Math.round(capturedRevenue / paidOrders) : 0;
+    const avgOrderValuePaise =
+      paidOrders > 0 ? Math.round(capturedRevenuePaise / paidOrders) : 0;
     const avgAiScore = scoreCount > 0 ? Math.round(scoreSum / scoreCount) : null;
 
     return {
-      capturedRevenue,
+      capturedRevenuePaise,
       paidOrders,
       totalOrders: scopedOrders.length,
       pendingOrders,
@@ -137,7 +144,7 @@ export function AdminOverviewSection({
       uniqueCustomersInWindow: scopedCustomerEmails.size,
       totalCustomersAllTime: customers.length,
       totalChecksInWindow: scopedChecks.length,
-      avgOrderValue,
+      avgOrderValuePaise,
       avgAiScore,
     };
   }, [orders, scopedOrders, scopedChecks, customers.length]);
@@ -346,10 +353,10 @@ export function AdminOverviewSection({
         >
           <span className="rh-kpi-label">Captured Revenue</span>
           <strong className="rh-kpi-value rh-kpi-value--accent">
-            {formatRupees(metrics.capturedRevenue)}
+            {formatPaiseAsRupees(metrics.capturedRevenuePaise)}
           </strong>
           <span className="rh-kpi-meta">
-            {metrics.paidOrders} paid · Avg {formatRupees(metrics.avgOrderValue)}
+            {metrics.paidOrders} paid · Avg {formatPaiseAsRupees(metrics.avgOrderValuePaise)}
           </span>
         </button>
 

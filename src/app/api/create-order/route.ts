@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { calculateOrderTotal } from "@/lib/pricing";
+import { resolveOrderAmountPaise } from "@/lib/pricing";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getRazorpayClient,
@@ -93,17 +93,57 @@ export async function POST(request: Request) {
     const supabaseAdmin = orderId ? getSupabaseAdmin() : null;
 
     if (orderId && supabaseAdmin) {
-      const { data: dbOrder, error: dbErr } = await supabaseAdmin
+      if (currency !== "INR") {
+        return NextResponse.json(
+          { error: "Only INR currency is supported for ResumeHelp orders." },
+          { status: 400 }
+        );
+      }
+
+      let dbOrder: {
+        id: string;
+        selected_plan: string;
+        addons: unknown;
+        payment_status: string;
+        final_amount_paise?: number | null;
+      } | null = null;
+
+      const { data: extOrder, error: extErr } = await supabaseAdmin
         .from("resume_orders")
-        .select("id, selected_plan, addons, payment_status")
+        .select(
+          "id, selected_plan, addons, payment_status, final_amount_paise"
+        )
         .eq("id", orderId)
         .single();
 
-      if (dbErr || !dbOrder) {
+      if (
+        extErr &&
+        (extErr.code === "42703" ||
+          extErr.code === "PGRST204" ||
+          /column .* does not exist|could not find the .* column/i.test(
+            extErr.message ?? ""
+          ))
+      ) {
+        const { data: legacyOrder, error: legacyErr } = await supabaseAdmin
+          .from("resume_orders")
+          .select("id, selected_plan, addons, payment_status")
+          .eq("id", orderId)
+          .single();
+
+        if (legacyErr || !legacyOrder) {
+          return NextResponse.json(
+            { error: "Order record not found." },
+            { status: 404 }
+          );
+        }
+        dbOrder = legacyOrder;
+      } else if (extErr || !extOrder) {
         return NextResponse.json(
           { error: "Order record not found." },
           { status: 404 }
         );
+      } else {
+        dbOrder = extOrder;
       }
 
       if (dbOrder.payment_status === "paid") {
@@ -113,8 +153,14 @@ export async function POST(request: Request) {
         );
       }
 
-      const authoritativePaise =
-        calculateOrderTotal(dbOrder.selected_plan, dbOrder.addons) * 100;
+      if (dbOrder.payment_status === "refunded") {
+        return NextResponse.json(
+          { error: "This order has been refunded." },
+          { status: 409 }
+        );
+      }
+
+      const authoritativePaise = resolveOrderAmountPaise(dbOrder);
 
       if (
         parsed.data.amount !== undefined &&

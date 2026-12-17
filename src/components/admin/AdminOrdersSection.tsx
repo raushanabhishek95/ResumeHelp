@@ -17,7 +17,13 @@ import {
   type OrderRecord,
 } from "@/lib/admin-types";
 import { formatFileSize } from "@/lib/file-validation";
-import { formatRupees, getAddonLabels, getPlanLabel } from "@/lib/pricing";
+import {
+  formatPaiseAsRupees,
+  formatRupees,
+  getAddonLabels,
+  getPlanLabel,
+  normalizePlanId,
+} from "@/lib/pricing";
 import { ORDER_STATUSES } from "@/lib/validation";
 
 type OrderQueueTab =
@@ -90,7 +96,7 @@ export function AdminOrdersSection({
         (o.order_status === "new" || o.order_status === "in_progress")
       ) {
         activePaid += 1;
-        if (o.selected_plan === "premium" && o.order_status === "new") {
+        if (normalizePlanId(o.selected_plan) === "premium" && o.order_status === "new") {
           premiumCalls += 1;
         }
       }
@@ -686,6 +692,12 @@ export function AdminOrdersSection({
               <span className="status-pill status-pill--amount">
                 {formatRupees(selectedOrder.total_amount)}
               </span>
+              {selectedOrder.referral_code && (
+                <span className="status-pill status-pill--paid">
+                  Ref: {selectedOrder.referral_code} (-
+                  {formatPaiseAsRupees(selectedOrder.referral_discount_paise ?? 0)})
+                </span>
+              )}
               <span
                 className={`status-pill status-pill--${selectedOrder.payment_status}`}
               >

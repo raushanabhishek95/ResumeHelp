@@ -9,6 +9,7 @@ import {
   getDaysSince,
   parseAiCheckNotes,
   type AdminAnalyticsPayload,
+  type AdminReferralsPayload,
   type AdminSectionId,
   type CustomerProfile,
   type DateRangePreset,
@@ -16,6 +17,7 @@ import {
   type OrderRecord,
   type ResumeVaultItem,
 } from "@/lib/admin-types";
+import { resolveOrderAmountPaise } from "@/lib/pricing";
 import { AdminOverviewSection } from "./admin/AdminOverviewSection";
 
 const AdminSectionFallback = () => (
@@ -50,6 +52,13 @@ const AdminFreeChecksSection = dynamic(
 const AdminRevenueSection = dynamic(
   () =>
     import("./admin/AdminRevenueSection").then((m) => m.AdminRevenueSection),
+  { loading: AdminSectionFallback }
+);
+const AdminReferralsSection = dynamic(
+  () =>
+    import("./admin/AdminReferralsSection").then(
+      (m) => m.AdminReferralsSection
+    ),
   { loading: AdminSectionFallback }
 );
 const AdminInsightsSection = dynamic(
@@ -91,6 +100,10 @@ const SECTION_META: Record<
     label: "Revenue & Payments",
     subtitle: "Plan split, add-on revenue, and Razorpay ledger",
   },
+  referrals: {
+    label: "Referrals & Payouts",
+    subtitle: "Referral profiles, instant commissions, and manual UPI payouts",
+  },
   insights: {
     label: "Business Insights",
     subtitle: "Conversion funnel, demand trends, and SLA health",
@@ -109,6 +122,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [checks, setChecks] = useState<FreeCheckRecord[]>([]);
   const [analytics, setAnalytics] = useState<AdminAnalyticsPayload | null>(null);
+  const [referrals, setReferrals] = useState<AdminReferralsPayload | null>(null);
+  const [referralsError, setReferralsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -122,21 +137,41 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const [dismissedNotifKey, setDismissedNotifKey] = useState<string | null>(null);
 
+  const refreshReferralsOnly = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/referrals");
+      const json = await res.json().catch(() => null);
+      if (res.ok && json) {
+        setReferrals(json);
+        setReferralsError("");
+      } else {
+        setReferralsError(json?.error || "Failed to load referral records.");
+      }
+    } catch {
+      setReferralsError("Failed to load referral records.");
+    }
+  }, []);
+
   const fetchAll = useCallback(async () => {
     setLoading(true);
     setError("");
+    setReferralsError("");
     try {
-      const [ordersRes, checksRes, analyticsRes] = await Promise.all([
-        fetch("/api/admin/orders"),
-        fetch("/api/admin/free-checks"),
-        fetch("/api/admin/analytics"),
-      ]);
+      const [ordersRes, checksRes, analyticsRes, referralsRes] =
+        await Promise.all([
+          fetch("/api/admin/orders"),
+          fetch("/api/admin/free-checks"),
+          fetch("/api/admin/analytics"),
+          fetch("/api/admin/referrals"),
+        ]);
 
-      const [ordersJson, checksJson, analyticsJson] = await Promise.all([
-        ordersRes.json(),
-        checksRes.json(),
-        analyticsRes.json(),
-      ]);
+      const [ordersJson, checksJson, analyticsJson, referralsJson] =
+        await Promise.all([
+          ordersRes.json(),
+          checksRes.json(),
+          analyticsRes.json(),
+          referralsRes.json().catch(() => null),
+        ]);
 
       if (!ordersRes.ok) {
         throw new Error(ordersJson.error || "Failed to load orders.");
@@ -149,6 +184,14 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
       setChecks(checksJson.checks ?? []);
       if (analyticsRes.ok) {
         setAnalytics(analyticsJson);
+      }
+      if (referralsRes.ok && referralsJson) {
+        setReferrals(referralsJson);
+        setReferralsError("");
+      } else {
+        setReferralsError(
+          referralsJson?.error || "Could not load referral & payout records."
+        );
       }
       setLastSyncedAt(new Date().toISOString());
     } catch (err) {
@@ -235,7 +278,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
       }
       if (o.payment_status === "paid") {
         profile.paidOrdersCount += 1;
-        profile.totalSpent += o.total_amount;
+        profile.totalSpent =
+          Math.round(profile.totalSpent * 100 + resolveOrderAmountPaise(o)) / 100;
       } else if (o.payment_status === "pending" && o.order_status !== "cancelled") {
         profile.pendingOrdersCount += 1;
       }
@@ -435,6 +479,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
   const notifKey = `${newPaidOrdersCount}:${orders[0]?.id ?? ""}`;
 
+  const pendingPayoutsCount = useMemo(
+    () =>
+      (referrals?.payoutRequests ?? []).filter((p) => p.status === "requested")
+        .length,
+    [referrals]
+  );
+
   const navItems: {
     id: AdminSectionId;
     label: string;
@@ -456,6 +507,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
       badge: pendingChecksCount > 0 ? pendingChecksCount : checks.length,
     },
     { id: "revenue", label: "Revenue & Payments" },
+    {
+      id: "referrals",
+      label: "Referrals & Payouts",
+      badge: pendingPayoutsCount > 0 ? pendingPayoutsCount : undefined,
+      badgeTone: pendingPayoutsCount > 0 ? "accent" : "neutral",
+    },
     { id: "insights", label: "Business Insights" },
     { id: "settings", label: "Settings & Security" },
   ];
@@ -689,11 +746,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   selectedOrderId={selectedOrderId}
                   onSelectOrder={setSelectedOrderId}
                   initialQuickTab={orderQuickTabSeed}
-                  onOrderUpdated={(updated) =>
+                  onOrderUpdated={(updated) => {
                     setOrders((prev) =>
                       prev.map((o) => (o.id === updated.id ? updated : o))
-                    )
-                  }
+                    );
+                    void refreshReferralsOnly();
+                  }}
                   onResumeAction={handleResumeFileAction}
                   fileActionKey={fileActionKey}
                   onError={setError}
@@ -739,11 +797,21 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                 <AdminRevenueSection
                   scopedOrders={scopedOrders}
                   onOpenOrder={handleNavigate}
-                  onOrderUpdated={(updated) =>
+                  onOrderUpdated={(updated) => {
                     setOrders((prev) =>
                       prev.map((o) => (o.id === updated.id ? updated : o))
-                    )
-                  }
+                    );
+                    void refreshReferralsOnly();
+                  }}
+                  onError={setError}
+                />
+              )}
+
+              {activeSection === "referrals" && (
+                <AdminReferralsSection
+                  referrals={referrals}
+                  loadError={referralsError}
+                  onRefresh={fetchAll}
                   onError={setError}
                 />
               )}
