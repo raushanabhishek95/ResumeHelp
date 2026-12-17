@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -15,14 +16,52 @@ import {
   type OrderRecord,
   type ResumeVaultItem,
 } from "@/lib/admin-types";
-import { AdminCustomersSection } from "./admin/AdminCustomersSection";
-import { AdminFreeChecksSection } from "./admin/AdminFreeChecksSection";
-import { AdminInsightsSection } from "./admin/AdminInsightsSection";
-import { AdminOrdersSection } from "./admin/AdminOrdersSection";
 import { AdminOverviewSection } from "./admin/AdminOverviewSection";
-import { AdminResumesSection } from "./admin/AdminResumesSection";
-import { AdminRevenueSection } from "./admin/AdminRevenueSection";
-import { AdminSettingsSection } from "./admin/AdminSettingsSection";
+
+const AdminSectionFallback = () => (
+  <div className="rh-card rh-empty-state">
+    <p className="rh-muted">Loading section...</p>
+  </div>
+);
+
+const AdminOrdersSection = dynamic(
+  () => import("./admin/AdminOrdersSection").then((m) => m.AdminOrdersSection),
+  { loading: AdminSectionFallback }
+);
+const AdminCustomersSection = dynamic(
+  () =>
+    import("./admin/AdminCustomersSection").then(
+      (m) => m.AdminCustomersSection
+    ),
+  { loading: AdminSectionFallback }
+);
+const AdminResumesSection = dynamic(
+  () =>
+    import("./admin/AdminResumesSection").then((m) => m.AdminResumesSection),
+  { loading: AdminSectionFallback }
+);
+const AdminFreeChecksSection = dynamic(
+  () =>
+    import("./admin/AdminFreeChecksSection").then(
+      (m) => m.AdminFreeChecksSection
+    ),
+  { loading: AdminSectionFallback }
+);
+const AdminRevenueSection = dynamic(
+  () =>
+    import("./admin/AdminRevenueSection").then((m) => m.AdminRevenueSection),
+  { loading: AdminSectionFallback }
+);
+const AdminInsightsSection = dynamic(
+  () =>
+    import("./admin/AdminInsightsSection").then((m) => m.AdminInsightsSection),
+  { loading: AdminSectionFallback }
+);
+const AdminSettingsSection = dynamic(
+  () =>
+    import("./admin/AdminSettingsSection").then((m) => m.AdminSettingsSection),
+  { loading: AdminSectionFallback }
+);
 
 const SECTION_META: Record<
   AdminSectionId,
@@ -454,7 +493,20 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
           >
-            ✕
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
 
@@ -504,7 +556,21 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation menu"
             >
-              ☰
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
             </button>
             <div>
               <h1>{meta.label}</h1>

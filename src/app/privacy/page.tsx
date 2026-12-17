@@ -2,12 +2,13 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, getLegalPageJsonLd } from "@/lib/seo";
 
-const PRIVACY_TITLE = "Privacy Policy — Data Protection, Cookies & Deletion | ResumeHelp";
+const PRIVACY_TITLE = "Privacy Policy & Data Protection | ResumeHelp";
+const PRIVACY_DESCRIPTION =
+  "Learn how ResumeHelp handles resume uploads via Supabase, Gemini AI, and Razorpay, Google AdSense cookie opt-outs, and 30-day file deletion.";
 
 export const metadata = buildPageMetadata({
   title: PRIVACY_TITLE,
-  description:
-    "Read how ResumeHelp collects, processes via Supabase, Google Gemini AI, and Razorpay, uses Google AdSense advertising cookies with opt-out choices, and deletes uploaded resumes within 30 days.",
+  description: PRIVACY_DESCRIPTION,
   path: "/privacy",
 });
 
@@ -15,7 +16,10 @@ export default function PrivacyPage() {
   return (
     <>
       <JsonLd
-        data={getLegalPageJsonLd(PRIVACY_TITLE, "/privacy", "Privacy Policy")}
+        data={getLegalPageJsonLd(PRIVACY_TITLE, "/privacy", "Privacy Policy", {
+          description: PRIVACY_DESCRIPTION,
+          dateModified: "2026-12-17",
+        })}
       />
 
       <section className="section">

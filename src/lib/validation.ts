@@ -12,7 +12,7 @@ export const CAREER_STATUSES = [
   "Career Switcher",
 ] as const;
 
-export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"] as const;
+const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"] as const;
 export const ORDER_STATUSES = [
   "new",
   "in_progress",
@@ -20,6 +20,9 @@ export const ORDER_STATUSES = [
   "cancelled",
 ] as const;
 export const FEEDBACK_STATUSES = ["new", "in_progress", "completed"] as const;
+
+export const RESUME_STORAGE_PATH_REGEX =
+  /^(orders|free-checks)\/\d{4}\/[a-z0-9-]+-[a-z0-9._-]+\.(pdf|doc|docx)$/i;
 
 const phoneRegex = /^\+?[\d\s()-]{10,16}$/;
 
@@ -36,10 +39,7 @@ const resumeMetadataFields = {
     .string()
     .trim()
     .min(1, "Resume upload is required.")
-    .regex(
-      /^(orders|free-checks)\/\d{4}\/[a-z0-9-]+-[a-z0-9._-]+\.(pdf|doc|docx)$/i,
-      "Invalid resume storage path."
-    ),
+    .regex(RESUME_STORAGE_PATH_REGEX, "Invalid resume storage path."),
   resume_original_name: z
     .string()
     .trim()
@@ -183,8 +183,5 @@ export const adminDeleteResumeSchema = z.object({
   path: z
     .string()
     .trim()
-    .regex(
-      /^(orders|free-checks)\/\d{4}\/[a-z0-9-]+-[a-z0-9._-]+\.(pdf|doc|docx)$/i,
-      "Invalid resume storage path."
-    ),
+    .regex(RESUME_STORAGE_PATH_REGEX, "Invalid resume storage path."),
 });

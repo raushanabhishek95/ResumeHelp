@@ -161,17 +161,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: fileCheck.error }, { status: 400 });
     }
 
-    if (fileCheck.extension !== ".pdf" && fileCheck.extension !== ".docx") {
-      await deleteUploadedResume(data.resume_file_path);
-      return NextResponse.json(
-        {
-          error:
-            "Only PDF and DOCX files are supported for the instant AI resume check.",
-        },
-        { status: 400 }
-      );
-    }
-
     const reserved = await reserveFreeCheckSlot(
       serverAuth.userId,
       serverAuth.appMetadata

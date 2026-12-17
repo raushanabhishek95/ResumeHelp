@@ -1,32 +1,12 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import type { GoogleAccountUsageRow } from "@/lib/admin-types";
+import { FREE_CHECK_DAILY_LIMIT, getIstDateKey } from "@/lib/free-check-auth";
+import { isGoogleAuthenticatedUser } from "@/lib/google-auth";
 import { getRazorpayDiagnostics } from "@/lib/razorpay";
 import { getSupabaseAdmin, RESUMES_BUCKET } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
-
-const FREE_CHECK_DAILY_LIMIT = 2;
-
-function getIstDateKey(date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
-interface GoogleAccountUsageRow {
-  id: string;
-  email: string;
-  fullName: string | null;
-  usedToday: number;
-  remainingToday: number;
-  limit: number;
-  quotaDate: string;
-  lastSignInAt: string | null;
-  createdAt: string;
-}
 
 async function listBucketPaths(prefix: string): Promise<Set<string>> {
   const existing = new Set<string>();
@@ -85,18 +65,8 @@ export async function GET() {
       if (error || !data?.users?.length) break;
 
       for (const user of data.users) {
+        if (!isGoogleAuthenticatedUser(user) || !user.email) continue;
         const appMeta = (user.app_metadata ?? {}) as Record<string, unknown>;
-        const provider = appMeta.provider;
-        const providers = Array.isArray(appMeta.providers)
-          ? appMeta.providers
-          : [];
-        const hasGoogle =
-          provider === "google" ||
-          providers.includes("google") ||
-          (Array.isArray(user.identities) &&
-            user.identities.some((id) => id.provider === "google"));
-
-        if (!hasGoogle || !user.email) continue;
 
         const rawUsage = appMeta.free_check_usage as
           | { date?: unknown; count?: unknown }

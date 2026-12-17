@@ -1,9 +1,9 @@
 import "server-only";
-import type { User } from "@supabase/supabase-js";
+import { isGoogleAuthenticatedUser } from "./google-auth";
 import { getSupabaseAdmin } from "./supabase/admin";
 import { createSupabaseServerClient } from "./supabase/server";
 
-const FREE_CHECK_DAILY_LIMIT = 2;
+export const FREE_CHECK_DAILY_LIMIT = 2;
 
 export interface DailyUsageSnapshot {
   date: string;
@@ -41,28 +41,13 @@ type FreeCheckServerAuth =
       usage: DailyUsageSnapshot;
     };
 
-function getIstDateKey(date = new Date()): string {
+export function getIstDateKey(date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(date);
-}
-
-function isGoogleAuthenticatedUser(user: User): boolean {
-  const appMeta = (user.app_metadata ?? {}) as Record<string, unknown>;
-  const provider = appMeta.provider;
-  const providers = Array.isArray(appMeta.providers) ? appMeta.providers : [];
-  const hasGoogleIdentity = Array.isArray(user.identities)
-    ? user.identities.some((identity) => identity.provider === "google")
-    : false;
-
-  return (
-    provider === "google" ||
-    providers.includes("google") ||
-    hasGoogleIdentity
-  );
 }
 
 function getDailyUsageSnapshot(

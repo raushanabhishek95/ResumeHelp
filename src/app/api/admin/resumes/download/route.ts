@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { getSupabaseAdmin, RESUMES_BUCKET } from "@/lib/supabase/admin";
-
-const VALID_STORAGE_PATH =
-  /^(orders|free-checks)\/\d{4}\/[a-z0-9-]+-[a-z0-9._-]+\.(pdf|doc|docx)$/i;
+import { RESUME_STORAGE_PATH_REGEX } from "@/lib/validation";
 
 export async function GET(request: Request) {
   const session = await getAdminSession();
@@ -17,7 +15,7 @@ export async function GET(request: Request) {
   const downloadName = searchParams.get("name")?.trim() || true;
   const mode = searchParams.get("mode")?.trim() ?? "download";
 
-  if (!VALID_STORAGE_PATH.test(path)) {
+  if (!RESUME_STORAGE_PATH_REGEX.test(path)) {
     return NextResponse.json({ error: "Invalid resume file path." }, { status: 400 });
   }
 

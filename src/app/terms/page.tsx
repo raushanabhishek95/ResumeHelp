@@ -3,11 +3,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, getLegalPageJsonLd } from "@/lib/seo";
 
 const TERMS_TITLE = "Terms & Conditions | ResumeHelp";
+const TERMS_DESCRIPTION =
+  "Read the Terms & Conditions for using ResumeHelp's Free Resume Check and paid student/fresher resume writing services, Razorpay payments, and revision terms.";
 
 export const metadata = buildPageMetadata({
   title: TERMS_TITLE,
-  description:
-    "Read the Terms & Conditions for using ResumeHelp's Free Resume Check and paid student/fresher resume writing services, Razorpay payments, and revision terms.",
+  description: TERMS_DESCRIPTION,
   path: "/terms",
 });
 
@@ -15,11 +16,10 @@ export default function TermsPage() {
   return (
     <>
       <JsonLd
-        data={getLegalPageJsonLd(
-          TERMS_TITLE,
-          "/terms",
-          "Terms & Conditions"
-        )}
+        data={getLegalPageJsonLd(TERMS_TITLE, "/terms", "Terms & Conditions", {
+          description: TERMS_DESCRIPTION,
+          dateModified: "2026-12-17",
+        })}
       />
 
       <section className="section">

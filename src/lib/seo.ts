@@ -68,11 +68,15 @@ function buildBreadcrumbList(items: Array<{ name: string; path: string }>) {
   };
 }
 
+const OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
+
 const ORGANIZATION_ENTITY = {
   "@type": "Organization",
   "@id": ORGANIZATION_ID,
   name: "ResumeHelp",
   url: SITE_URL,
+  description:
+    "Student-run online resume writing service and free ATS resume checker for college students and freshers in India.",
   logo: {
     "@type": "ImageObject",
     url: `${SITE_URL}/android-chrome-512x512.png`,
@@ -109,6 +113,8 @@ export function getHomeJsonLd() {
         "@id": WEBSITE_ID,
         url: SITE_URL,
         name: "ResumeHelp",
+        description:
+          "ATS-friendly resume writing and free AI resume readiness checker for Indian college students and freshers.",
         inLanguage: "en-IN",
         publisher: { "@id": ORGANIZATION_ID },
       },
@@ -120,6 +126,10 @@ export function getHomeJsonLd() {
         description:
           "Get an ATS-friendly resume for your first job or internship. Check your resume ATS score free or order fresher resume writing in India from ₹249.",
         inLanguage: "en-IN",
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: OG_IMAGE_URL,
+        },
         isPartOf: { "@id": WEBSITE_ID },
         about: { "@id": ORGANIZATION_ID },
       },
@@ -141,6 +151,7 @@ export function getHomeJsonLd() {
               name: "Free Resume Check",
               price: "0",
               priceCurrency: "INR",
+              availability: "https://schema.org/InStock",
               url: `${SITE_URL}/free-resume-check`,
             },
             {
@@ -148,6 +159,7 @@ export function getHomeJsonLd() {
               name: "Student Standard",
               price: "249",
               priceCurrency: "INR",
+              availability: "https://schema.org/InStock",
               url: `${SITE_URL}/order?plan=standard`,
             },
             {
@@ -155,6 +167,7 @@ export function getHomeJsonLd() {
               name: "Student Premium",
               price: "699",
               priceCurrency: "INR",
+              availability: "https://schema.org/InStock",
               url: `${SITE_URL}/order?plan=premium`,
             },
           ],
@@ -173,7 +186,13 @@ export function getFreeCheckJsonLd() {
         "@id": `${SITE_URL}/free-resume-check#webpage`,
         url: `${SITE_URL}/free-resume-check`,
         name: "Free ATS Resume Checker & Score for Freshers | ResumeHelp",
+        description:
+          "Check your resume ATS score for free. Upload a PDF or DOCX resume for a 5-category readiness report and practical improvement suggestions for students.",
         inLanguage: "en-IN",
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: OG_IMAGE_URL,
+        },
         isPartOf: { "@id": WEBSITE_ID },
       },
       buildBreadcrumbList([
@@ -209,7 +228,13 @@ export function getOrderJsonLd() {
         "@id": `${SITE_URL}/order#webpage`,
         url: `${SITE_URL}/order`,
         name: "Order ATS-Friendly Fresher Resume (From ₹249) | ResumeHelp",
+        description:
+          "Order a personally reviewed, ATS-friendly student or fresher resume. Choose Student Standard (₹249) or Student Premium (₹699) with PDF and Word delivery.",
         inLanguage: "en-IN",
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: OG_IMAGE_URL,
+        },
         isPartOf: { "@id": WEBSITE_ID },
       },
       buildBreadcrumbList([
@@ -231,6 +256,7 @@ export function getOrderJsonLd() {
             name: "Student Standard",
             price: "249",
             priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
             url: `${SITE_URL}/order?plan=standard`,
           },
           {
@@ -238,6 +264,7 @@ export function getOrderJsonLd() {
             name: "Student Premium",
             price: "699",
             priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
             url: `${SITE_URL}/order?plan=premium`,
           },
         ],
@@ -249,18 +276,32 @@ export function getOrderJsonLd() {
 export function getLegalPageJsonLd(
   title: string,
   path: "/privacy" | "/refund-policy" | "/terms" | "/contact" | "/about",
-  breadcrumbLabel: string
+  breadcrumbLabel: string,
+  options?: {
+    description?: string;
+    dateModified?: string;
+  }
 ) {
+  const pageType =
+    path === "/about"
+      ? "AboutPage"
+      : path === "/contact"
+      ? "ContactPage"
+      : "WebPage";
+
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebPage",
+        "@type": pageType,
         "@id": `${SITE_URL}${path}#webpage`,
         url: `${SITE_URL}${path}`,
         name: title,
+        ...(options?.description ? { description: options.description } : {}),
+        ...(options?.dateModified ? { dateModified: options.dateModified } : {}),
         inLanguage: "en-IN",
         isPartOf: { "@id": WEBSITE_ID },
+        about: { "@id": ORGANIZATION_ID },
       },
       buildBreadcrumbList([
         { name: "Home", path: "/" },

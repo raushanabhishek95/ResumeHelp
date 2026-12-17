@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { AdminLoginForm } from "@/components/AdminLoginForm";
+import "@/components/admin/admin.css";
 import { getAdminSession } from "@/lib/admin-auth";
 
 export const metadata: Metadata = {

@@ -3,11 +3,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, getLegalPageJsonLd } from "@/lib/seo";
 
 const CONTACT_TITLE = "Contact Us & Support | ResumeHelp";
+const CONTACT_DESCRIPTION =
+  "Contact ResumeHelp (Patna, Bihar, India) for resume orders, Razorpay payment verification, refund requests, revisions, or privacy data deletion.";
 
 export const metadata = buildPageMetadata({
   title: CONTACT_TITLE,
-  description:
-    "Contact ResumeHelp (Patna, Bihar, India) for resume orders, Razorpay payment verification, refund requests, revisions, or privacy data deletion.",
+  description: CONTACT_DESCRIPTION,
   path: "/contact",
 });
 
@@ -15,7 +16,9 @@ export default function ContactPage() {
   return (
     <>
       <JsonLd
-        data={getLegalPageJsonLd(CONTACT_TITLE, "/contact", "Contact Us")}
+        data={getLegalPageJsonLd(CONTACT_TITLE, "/contact", "Contact Us", {
+          description: CONTACT_DESCRIPTION,
+        })}
       />
 
       <section className="section">

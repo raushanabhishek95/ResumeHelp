@@ -451,7 +451,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
             <span className="invoice-banner__eyebrow">
               Order Invoice #{invoiceRef}
             </span>
-            <h2>Thank you! Your order and payment are confirmed.</h2>
+            <h2>Order and payment confirmed</h2>
             <p>
               Your payment has been verified automatically. Our team has your
               resume details and will begin work shortly.
@@ -610,7 +610,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       )}
 
       <div className="form-section">
-        <h2 className="form-section__title">Personal Information</h2>
+        <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">01</span>
+          Personal Information
+        </h2>
         <div className="form-grid form-grid--2">
           <div className="field">
             <label htmlFor="order-full-name" className="field__label">
@@ -763,7 +766,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       </div>
 
       <div className="form-section">
-        <h2 className="form-section__title">Career Information</h2>
+        <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">02</span>
+          Career Information
+        </h2>
         <div className="field">
           <label htmlFor="order-target-role" className="field__label">
             Target Job Role / Industry <span className="field__required">*</span>
@@ -810,7 +816,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       </div>
 
       <div className="form-section">
-        <h2 className="form-section__title">Select Your Resume Plan</h2>
+        <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">03</span>
+          Select Your Resume Plan
+        </h2>
         <div className="plan-picker" role="radiogroup" aria-label="Resume plan">
           {(["standard", "premium"] as const).map((planId) => {
             const plan = PLANS[planId];
@@ -854,7 +863,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       </div>
 
       <div className="form-section">
-        <h2 className="form-section__title">Optional Add-ons</h2>
+        <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">04</span>
+          Optional Add-ons
+        </h2>
         <div className="addon-list">
           {(["linkedin", "cover_letter"] as const).map((addonId) => {
             const addon = ADDONS[addonId];
@@ -905,6 +917,7 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
 
       <div className="form-section">
         <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">05</span>
           Resume Upload <span className="field__required">*</span>
         </h2>
         <ResumeUploader
@@ -925,7 +938,10 @@ export function OrderForm({ initialPlan = "standard" }: OrderFormProps) {
       </div>
 
       <div className="form-section">
-        <h2 className="form-section__title">Required Consent</h2>
+        <h2 className="form-section__title">
+          <span className="form-section__step" aria-hidden="true">06</span>
+          Required Consent
+        </h2>
         <ConsentCheckboxes
           infoConsent={infoConsent}
           privacyConsent={privacyConsent}

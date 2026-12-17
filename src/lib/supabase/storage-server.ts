@@ -7,19 +7,21 @@ import {
 } from "../file-validation";
 import { getSupabaseAdmin, RESUMES_BUCKET } from "./admin";
 
-export async function verifyAndDownloadResume(
+export async function verifyAndDownloadResume<
+  T extends AllowedExtension = AllowedExtension,
+>(
   storagePath: string,
   expectedPrefix: "orders/" | "free-checks/",
-  allowedExtensions?: readonly AllowedExtension[]
+  allowedExtensions?: readonly T[]
 ): Promise<
-  | { ok: true; sizeBytes: number; extension: AllowedExtension; buffer: Buffer }
+  | { ok: true; sizeBytes: number; extension: T; buffer: Buffer }
   | { ok: false; error: string }
 > {
   if (!storagePath.startsWith(expectedPrefix)) {
     return { ok: false, error: "Invalid upload folder for this request." };
   }
 
-  const ext = getFileExtension(storagePath, allowedExtensions);
+  const ext = getFileExtension(storagePath, allowedExtensions) as T | null;
   if (!ext) {
     return {
       ok: false,

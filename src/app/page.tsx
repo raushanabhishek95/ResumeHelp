@@ -17,32 +17,40 @@ export default function HomePage() {
       <JsonLd data={getHomeJsonLd()} />
       <HomeEffects />
 
+      {/* 1. Asymmetric Hero with Realistic Resume Workbench Preview */}
       <section id="hero" className="section">
         <div className="container hero__layout">
           <div className="hero__content">
-            <h1>Professional Resume Writing for College Students &amp; Freshers</h1>
-            <p className="hero__subtitle">Your first job deserves a better resume.</p>
+            <p className="hero__eyebrow">
+              ATS-friendly resumes · Built for Indian college students and freshers
+            </p>
+            <h1>Resumes that explain your real potential</h1>
             <p className="hero__lead">
-              Get an ATS-friendly resume highlighting your education, skills and
-              projects, even without work experience.
+              Turn academic projects, coursework, and technical skills into a
+              clear 1-page ATS resume — even without prior full-time work
+              experience.
             </p>
             <div className="hero__actions">
-              <a href="#plans" className="btn btn--primary">
-                View Plans
-              </a>
+              <Link href="/order" className="btn btn--primary">
+                Get My Resume
+              </Link>
               <Link href="/free-resume-check" className="btn btn--secondary">
-                Get Free Resume Check
+                Check My Resume Free
               </Link>
             </div>
             <p className="hero__note">
-              Paid plans from ₹249. Delivered online across India.
+              Free AI readiness check (₹0) · Full preparation from ₹249 ·
+              Delivered in PDF and editable Word across India
             </p>
           </div>
 
           <div className="hero__visual" aria-hidden="true">
             <div className="resume-compare">
               <div className="resume-draft-slip">
-                <span className="resume-draft-slip__tag">Before review</span>
+                <div className="resume-draft-slip__head">
+                  <span className="resume-draft-slip__tag">Before review</span>
+                  <span className="resume-draft-slip__issue">Unstructured draft</span>
+                </div>
                 <p>
                   &ldquo;Did college project using Python. Know C, HTML, SQL and
                   teamwork.&rdquo;
@@ -54,7 +62,7 @@ export default function HomePage() {
                   <div>
                     <div className="resume-sheet__name">Aarav Kulkarni</div>
                     <div className="resume-sheet__degree">
-                      B.Tech Computer Science, 2026
+                      B.Tech Computer Science, 2026 · CGPA 8.4/10
                     </div>
                   </div>
                   <span className="resume-sheet__meta">Bengaluru · GitHub</span>
@@ -70,14 +78,15 @@ export default function HomePage() {
                     <span className="resume-sheet__skill">TypeScript</span>
                     <span className="resume-sheet__skill">SQL</span>
                     <span className="resume-sheet__skill">React</span>
+                    <span className="resume-sheet__skill">Node.js</span>
                     <span className="resume-sheet__skill">Git</span>
                   </div>
                 </div>
 
                 <div className="resume-sheet__block">
                   <div className="resume-sheet__label-row">
-                    <span className="resume-sheet__label">Projects</span>
-                    <span className="resume-sheet__tag">Clear impact</span>
+                    <span className="resume-sheet__label">Academic Projects</span>
+                    <span className="resume-sheet__tag">Concrete scope</span>
                   </div>
                   <div className="resume-sheet__project-title">
                     Campus Attendance Tracker (Node.js, PostgreSQL)
@@ -95,7 +104,10 @@ export default function HomePage() {
                 </div>
 
                 <div className="resume-sheet__footer">
-                  <span>1-page ATS layout</span>
+                  <div className="resume-sheet__checks">
+                    <span>1-page ATS layout</span>
+                    <span>PDF + Word</span>
+                  </div>
                   <span className="resume-sheet__status">Personally reviewed</span>
                 </div>
               </div>
@@ -104,25 +116,77 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="problem" className="section section--alt">
+      {/* 2. Honest Commitment Strip (No Fabricated Metrics) */}
+      <section className="trust-strip" aria-label="Core service commitments">
+        <div className="container">
+          <div className="trust-strip__grid">
+            <div className="trust-strip__item">
+              <span className="trust-strip__index" aria-hidden="true">01</span>
+              <div>
+                <p className="trust-strip__title">AI-assisted, personally reviewed</p>
+                <p className="trust-strip__desc">
+                  Every paid draft is checked line by line against the details you provide.
+                </p>
+              </div>
+            </div>
+            <div className="trust-strip__item">
+              <span className="trust-strip__index" aria-hidden="true">02</span>
+              <div>
+                <p className="trust-strip__title">Zero invented experience</p>
+                <p className="trust-strip__desc">
+                  We never fabricate internships, job titles, skills, or fake numbers.
+                </p>
+              </div>
+            </div>
+            <div className="trust-strip__item">
+              <span className="trust-strip__index" aria-hidden="true">03</span>
+              <div>
+                <p className="trust-strip__title">PDF and editable Word</p>
+                <p className="trust-strip__desc">
+                  Delivered ready to send, plus an editable Word file for future updates.
+                </p>
+              </div>
+            </div>
+            <div className="trust-strip__item">
+              <span className="trust-strip__index" aria-hidden="true">04</span>
+              <div>
+                <p className="trust-strip__title">30-day file deletion</p>
+                <p className="trust-strip__desc">
+                  Uploaded resumes are removed from private storage 30 days after delivery.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Features & Problem Diagnostic Ledger */}
+      <section id="features" className="section section--alt">
         <div className="container problem__layout">
-          <div className="problem__intro">
-            <h2>Your resume may not be showing your full potential.</h2>
+          <div>
+            <p className="section-eyebrow">Why resumes get skipped</p>
+            <h2>Your resume may not be showing your full potential</h2>
             <p className="section__intro">
-              You have the degree, you&apos;ve learned new skills and maybe even
-              completed a few projects. But does your resume explain all that
-              clearly?
+              You have the degree, you have learned relevant tools, and you have
+              built academic projects. When formatting is cluttered or bullets
+              are vague, recruiters miss what you actually know.
             </p>
-            <p className="section__closing">
-              <strong>
-                Your resume should explain your potential, even if you don&apos;t
-                have work experience yet.
-              </strong>
-            </p>
+
+            <ul className="feature-checklist">
+              <li>Single-column ATS-readable formatting with standard headings</li>
+              <li>Fresher-focused framing around projects, coursework, and skills</li>
+              <li>AI-assisted structuring paired with personal human fact-checking</li>
+              <li>Delivered in both PDF and editable Word (.docx) formats</li>
+              <li>5-day post-delivery fix (Standard) or revision (Premium) window</li>
+            </ul>
+
             <div className="section__cta">
               <a href="#plans" className="btn btn--primary">
-                See Plans
+                Compare Plans
               </a>
+              <Link href="/free-resume-check" className="btn btn--secondary">
+                Run Free Check
+              </Link>
             </div>
           </div>
 
@@ -147,11 +211,11 @@ export default function HomePage() {
                       <line x1="9" y1="21" x2="9" y2="9" />
                     </svg>
                   </span>
-                  <h3>Unclear layout.</h3>
+                  <h3>Unclear layout and ATS parsing hazards</h3>
                 </div>
                 <p>
-                  Your resume may be hard to scan, so recruiters struggle to
-                  find key information.
+                  Multi-column templates, decorative bars, and inconsistent spacing
+                  make resumes harder for both recruiters and ATS software to scan.
                 </p>
               </div>
             </article>
@@ -174,11 +238,11 @@ export default function HomePage() {
                       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                     </svg>
                   </span>
-                  <h3>Missing achievements and numbers.</h3>
+                  <h3>Missing scope and measurable context</h3>
                 </div>
                 <p>
-                  You may mention what you did, but not what you built, improved
-                  or achieved.
+                  Listing only what a project was called hides what you personally
+                  built, improved, tested, or delivered.
                 </p>
               </div>
             </article>
@@ -203,146 +267,161 @@ export default function HomePage() {
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
                   </span>
-                  <h3>Weak project descriptions and keywords.</h3>
+                  <h3>Unorganized skills and weak role keywords</h3>
                 </div>
                 <p>
-                  Your projects may not clearly show your contribution, or the
-                  skills and tools for the roles you want.
+                  Mixing programming languages, tools, and soft skills in one
+                  block hides the specific capabilities hiring teams search for.
                 </p>
               </div>
             </article>
+
+            <div className="problem-ledger__footer">
+              <p>
+                <strong>Honest positioning for freshers:</strong> Your resume
+                should explain what you can do clearly, even before your first
+                full-time job.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
+      {/* 4. 5-Step Journey */}
       <section id="how" className="section">
         <div className="container">
           <div className="section-head">
-            <h2>Getting your resume ready is simple.</h2>
+            <p className="section-eyebrow">How it works</p>
+            <h2>From draft upload to final PDF and Word</h2>
             <p className="section__intro">
-              Everything happens online, from the comfort of your home.
+              Everything happens online from home — transparent steps from your
+              first upload to final delivery.
             </p>
           </div>
 
-          <ol className="process-track">
+          <ol className="process-track process-track--5">
             <li className="process-step">
               <span className="process-step__num" aria-hidden="true">01</span>
-              <h3>Choose your plan.</h3>
-              <p>Select Free Check, Student Standard or Student Premium.</p>
+              <h3>Choose a plan</h3>
+              <p>Pick Free Check (₹0), Student Standard (₹249), or Student Premium (₹699).</p>
             </li>
             <li className="process-step">
               <span className="process-step__num" aria-hidden="true">02</span>
-              <h3>Fill out the form.</h3>
-              <p>
-                Share your education, skills, projects, achievements and career
-                goals.
-              </p>
+              <h3>Submit details &amp; resume</h3>
+              <p>Upload your resume and share your education, skills, projects, and target role.</p>
             </li>
             <li className="process-step">
               <span className="process-step__num" aria-hidden="true">03</span>
-              <h3>Personal call (Premium only).</h3>
-              <p>
-                A 15-20 minute conversation at a confirmed time via WhatsApp or
-                Google Meet.
-              </p>
+              <h3>Complete payment</h3>
+              <p>Paid plans use Razorpay (UPI, Cards, or NetBanking). Work starts once confirmed.</p>
             </li>
             <li className="process-step">
               <span className="process-step__num" aria-hidden="true">04</span>
-              <h3>Receive your resume.</h3>
-              <p>I&apos;ll send it in PDF and editable Word formats.</p>
+              <h3>Preparation &amp; review</h3>
+              <p>Drafted and personally fact-checked (plus a 15–20 min call on Student Premium).</p>
+            </li>
+            <li className="process-step">
+              <span className="process-step__num" aria-hidden="true">05</span>
+              <h3>Receive your final resume</h3>
+              <p>Get your finished ATS-friendly resume in PDF and editable Word formats.</p>
             </li>
           </ol>
 
           <div className="notice how__notice">
             <p>
-              Free check: instant AI feedback report (up to 2 checks per day
-              with Google Sign-In). Student Standard: within 3 days of receiving
-              complete information. Student Premium: within 3 days after your
-              personal call. Delivery may take longer during my exam period.
+              <strong>Turnaround times:</strong> Free check delivers an instant
+              AI readiness report (up to 2 checks per day via Google Sign-In).
+              Student Standard delivers within 3 days of complete details and
+              payment. Student Premium delivers within 3 days after your
+              personal WhatsApp or Google Meet call. Delivery may take slightly
+              longer during founder exam periods.
             </p>
           </div>
         </div>
       </section>
 
+      {/* 5. Pricing Section */}
       <section id="plans" className="section section--alt">
         <div className="container">
           <div className="section-head">
-            <h2>Choose the support you need.</h2>
-            <p className="section__intro">Pay only for what you need.</p>
+            <p className="section-eyebrow">Transparent pricing</p>
+            <h2>Choose the support you need</h2>
+            <p className="section__intro">
+              Start with a free AI readiness score, or order personally reviewed
+              resume preparation with zero hidden fees.
+            </p>
           </div>
 
           <div className="grid grid--3 plans__grid">
             <article className="pricing-card">
-              <h3 className="pricing-card__title">Free Resume Check</h3>
-              <p className="pricing-card__price">₹0</p>
-              <p className="pricing-card__summary">
-                For students who want feedback before buying.
-              </p>
+              <div className="pricing-card__top">
+                <h3 className="pricing-card__title">Free Resume Check</h3>
+                <p className="pricing-card__price">₹0</p>
+                <p className="pricing-card__summary">
+                  For students who want structured feedback before buying.
+                </p>
+              </div>
               <ul className="pricing-card__features">
-                <li>5-point review of your current resume</li>
-                <li>Feedback on format and structure</li>
-                <li>Project and keyword suggestions</li>
-                <li>Suggestions for missing information</li>
+                <li>5-category ATS readiness score (0–100)</li>
+                <li>Formatting and structure feedback</li>
+                <li>Project bullet and keyword suggestions</li>
+                <li>Missing sections checklist</li>
                 <li>Up to 2 free checks per day (Google Sign-In)</li>
-                <li>Delivery: instant AI assessment report</li>
+                <li>Instant AI assessment report</li>
               </ul>
               <FreeCheckPlanCta />
             </article>
 
             <article className="pricing-card">
-              <h3 className="pricing-card__title">Student Standard</h3>
-              <p className="pricing-card__price">₹249</p>
-              <p className="pricing-card__summary">
-                For students who need a professionally prepared resume.
-              </p>
+              <div className="pricing-card__top">
+                <h3 className="pricing-card__title">Student Standard</h3>
+                <p className="pricing-card__price">₹249</p>
+                <p className="pricing-card__summary">
+                  For students who need a clean, personally reviewed resume.
+                </p>
+              </div>
               <ul className="pricing-card__features">
                 <li>AI-assisted drafting and personal review</li>
                 <li>Clean, ATS-friendly formatting</li>
                 <li>PDF and editable Word formats</li>
-                <li>1 small fix included</li>
-                <li>
-                  Delivery: within 3 days of receiving complete information
-                </li>
+                <li>1 small fix included (within 5 days)</li>
+                <li>Delivery within 3 days of complete details</li>
               </ul>
               <div className="pricing-card__cta">
                 <Link
                   href="/order?plan=standard"
-                  className="btn btn--primary btn--full"
+                  className="btn btn--secondary btn--full"
                 >
-                  Get Standard - ₹249
+                  Get Standard — ₹249
                 </Link>
               </div>
             </article>
 
             <article className="pricing-card pricing-card--highlighted">
-              <span className="badge badge--accent">
-                Resume preparation + personal guidance
-              </span>
-              <h3 className="pricing-card__title">Student Premium</h3>
-              <p className="pricing-card__price">₹699</p>
-              <p className="pricing-card__summary">
-                For freshers who want personal guidance.
-              </p>
+              <div className="pricing-card__top">
+                <div className="pricing-card__label-row">
+                  <h3 className="pricing-card__title">Student Premium</h3>
+                  <span className="badge badge--accent">Personal guidance</span>
+                </div>
+                <p className="pricing-card__price">₹699</p>
+                <p className="pricing-card__summary">
+                  For freshers who want 1-on-1 guidance before drafting.
+                </p>
+              </div>
               <ul className="pricing-card__features">
-                <li>
-                  Everything in Standard, plus a 15-20 minute personal call
-                </li>
-                <li>
-                  Call at a confirmed time slot, via WhatsApp or Google Meet
-                </li>
-                <li>
-                  Resume tailored to your education, skills and career goals
-                </li>
+                <li>Everything in Standard, plus a 15–20 minute personal call</li>
+                <li>Call via WhatsApp or Google Meet at a confirmed slot</li>
+                <li>Resume tailored to your education, skills, and career goals</li>
                 <li>PDF and editable Word formats</li>
-                <li>1 revision included</li>
-                <li>Delivery: within 3 days after the call</li>
+                <li>1 revision included (within 5 days)</li>
+                <li>Delivery within 3 days after the call</li>
               </ul>
               <div className="pricing-card__cta">
                 <Link
                   href="/order?plan=premium"
                   className="btn btn--primary btn--full"
                 >
-                  Get Premium - ₹699
+                  Get Premium — ₹699
                 </Link>
               </div>
             </article>
@@ -351,123 +430,134 @@ export default function HomePage() {
           <div className="notice notice--primary plans__notice">
             <p>
               Standard includes 1 small fix (minor corrections such as spelling,
-              formatting or an existing detail). Premium includes 1 revision
+              formatting, or an existing detail). Premium includes 1 revision
               (reasonable changes after your draft). Request your fix or revision
               within 5 days of delivery.
             </p>
           </div>
 
-          <div className="grid grid--2 plans__addons">
-            <article className="addon-tile">
-              <div className="addon-tile__head">
-                <span className="quiet-icon" aria-hidden="true">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
-                    <rect x="2" y="9" width="4" height="12" />
-                    <circle cx="4" cy="4" r="2" />
-                  </svg>
-                </span>
-                <h3>
-                  LinkedIn Headline &amp; Summary:{" "}
-                  <span className="addon-card__price">₹99.</span>
-                </h3>
-              </div>
-              <p>Make your LinkedIn introduction clear and professional.</p>
-            </article>
+          <div className="plans__extras">
+            <div className="grid grid--2 plans__addons">
+              <article className="addon-tile">
+                <div className="addon-tile__head">
+                  <span className="quiet-icon" aria-hidden="true">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+                      <rect x="2" y="9" width="4" height="12" />
+                      <circle cx="4" cy="4" r="2" />
+                    </svg>
+                  </span>
+                  <h3>
+                    LinkedIn Headline &amp; Summary{" "}
+                    <span className="addon-card__price">₹99</span>
+                  </h3>
+                </div>
+                <p>
+                  Optional add-on to make your LinkedIn introduction clear and
+                  aligned with your target role.
+                </p>
+              </article>
 
-            <article className="addon-tile">
-              <div className="addon-tile__head">
-                <span className="quiet-icon" aria-hidden="true">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                    <polyline points="22,6 12,13 2,6" />
-                  </svg>
-                </span>
-                <h3>
-                  Cover Letter Template:{" "}
-                  <span className="addon-card__price">₹99.</span>
-                </h3>
-              </div>
+              <article className="addon-tile">
+                <div className="addon-tile__head">
+                  <span className="quiet-icon" aria-hidden="true">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                      <polyline points="22,6 12,13 2,6" />
+                    </svg>
+                  </span>
+                  <h3>
+                    Cover Letter Template{" "}
+                    <span className="addon-card__price">₹99</span>
+                  </h3>
+                </div>
+                <p>
+                  Optional editable cover letter template you can customise for
+                  internship and fresher applications.
+                </p>
+              </article>
+            </div>
+
+            <div className="group-banner">
+              <span className="group-banner__tag">10% Group Offer</span>
               <p>
-                Get an editable cover letter template to customise for job
-                applications.
+                <strong>10% off for 3 or more friends.</strong> Place eligible
+                orders together and save 10%. Email{" "}
+                <a href="mailto:ResumeHelpOfficial@proton.me">
+                  ResumeHelpOfficial@proton.me
+                </a>{" "}
+                before submitting your order to coordinate the discount.
               </p>
-            </article>
-          </div>
-          <p className="plans__addons-note">
-            Add-ons can be selected in the order form.
-          </p>
+            </div>
 
-          <div className="group-banner">
-            <span className="group-banner__tag" aria-hidden="true">
-              10% OFF
-            </span>
-            <p>
-              <strong>10% OFF for 3 or more friends.</strong> Place eligible
-              orders together and save 10%. Contact me by email (
-              <a href="mailto:ResumeHelpOfficial@proton.me">
-                ResumeHelpOfficial@proton.me
-              </a>
-              ) before submitting your order to arrange the group offer.
+            <p className="plans__payment-note">
+              Add-ons can be selected inside the order form. Preparation begins
+              after payment confirmation.
             </p>
           </div>
-
-          <p className="plans__payment-note">
-            I start work after payment is confirmed.
-          </p>
         </div>
       </section>
 
+      {/* 6. Portfolio-Style Resume Samples */}
       <section id="samples" className="section">
         <div className="container">
           <div className="section-head">
-            <h2>See what a clearer resume looks like.</h2>
+            <p className="section-eyebrow">Sample gallery</p>
+            <h2>See what a clearer fresher resume looks like</h2>
             <p className="section__intro">
-              A good resume isn&apos;t about fancy words. It&apos;s about
-              presenting your real experience, skills and projects clearly.
+              Good resumes do not rely on decorative templates. They organise
+              your real education, tools, and projects so recruiters scan them
+              in seconds.
             </p>
           </div>
 
           <p className="samples__label">
-            These are fictional samples for illustration, not real customers.
+            Illustrative fictional samples only — not real customers.
           </p>
 
           <div className="grid grid--3">
             <article className="card sample-card">
-              <div className="sample-card__preview" aria-hidden="true">
-                <div className="sample-card__preview-bar">
-                  <span>ATS Format</span>
-                  <span>PDF</span>
+              <div className="sample-sheet-mini" aria-hidden="true">
+                <div className="sample-sheet-mini__head">
+                  <div>
+                    <strong>Rohan Verma</strong>
+                    <span>B.Tech CSE · Fresher</span>
+                  </div>
+                  <span className="sample-sheet-mini__fmt">ATS PDF</span>
                 </div>
-                <div className="sample-card__preview-tags">
+                <div className="sample-sheet-mini__skills">
                   <span>Java</span>
                   <span>React</span>
                   <span>SQL</span>
                   <span>Git</span>
                 </div>
+                <p className="sample-sheet-mini__line">
+                  Built a student issue tracker with role-based login and SQL
+                  filtering across 3 campus clubs.
+                </p>
               </div>
-              <h3>Software Developer (fresher)</h3>
+              <h3>Software Developer (Fresher)</h3>
               <p>
-                Skills are grouped by type so a recruiter finds them in seconds.
-                Each project line says what was built and which tools were used.
+                Skills are grouped by category so engineering recruiters spot
+                languages, frameworks, and databases immediately.
               </p>
               <div className="sample-card__cta">
                 <a
@@ -482,21 +572,29 @@ export default function HomePage() {
             </article>
 
             <article className="card sample-card">
-              <div className="sample-card__preview" aria-hidden="true">
-                <div className="sample-card__preview-bar">
-                  <span>ATS Format</span>
-                  <span>PDF</span>
+              <div className="sample-sheet-mini" aria-hidden="true">
+                <div className="sample-sheet-mini__head">
+                  <div>
+                    <strong>Ananya Nair</strong>
+                    <span>BBA · Entry Level</span>
+                  </div>
+                  <span className="sample-sheet-mini__fmt">ATS PDF</span>
                 </div>
-                <div className="sample-card__preview-tags">
+                <div className="sample-sheet-mini__skills">
                   <span>Excel</span>
                   <span>SQL</span>
+                  <span>Power BI</span>
                   <span>Reporting</span>
                 </div>
+                <p className="sample-sheet-mini__line">
+                  Cleaned 12,000-row retail dataset in Excel and SQL to build a
+                  weekly inventory summary dashboard.
+                </p>
               </div>
-              <h3>Business Analyst (entry level)</h3>
+              <h3>Business Analyst (Entry Level)</h3>
               <p>
-                A BBA fresher with no job experience still shows process,
-                reporting and presentation skills through practical projects.
+                Shows how a BBA graduate without full-time work history can
+                highlight analytical process and reporting projects.
               </p>
               <div className="sample-card__cta">
                 <a
@@ -511,21 +609,29 @@ export default function HomePage() {
             </article>
 
             <article className="card sample-card">
-              <div className="sample-card__preview" aria-hidden="true">
-                <div className="sample-card__preview-bar">
-                  <span>ATS Format</span>
-                  <span>PDF</span>
+              <div className="sample-sheet-mini" aria-hidden="true">
+                <div className="sample-sheet-mini__head">
+                  <div>
+                    <strong>Kunal Singh</strong>
+                    <span>B.Com · Accounts Fresher</span>
+                  </div>
+                  <span className="sample-sheet-mini__fmt">ATS PDF</span>
                 </div>
-                <div className="sample-card__preview-tags">
+                <div className="sample-sheet-mini__skills">
                   <span>Tally</span>
                   <span>Excel</span>
                   <span>GST</span>
+                  <span>Bookkeeping</span>
                 </div>
+                <p className="sample-sheet-mini__line">
+                  Prepared sample GST reconciliation sheets and ledger entries
+                  using TallyPrime and Excel formulas.
+                </p>
               </div>
               <h3>Accounts Fresher</h3>
               <p>
-                Tally, Excel and basic GST knowledge sit in a clear skills
-                block, and the practice bookkeeping project shows hands-on work.
+                Places Tally, Excel, and GST skills prominently while framing
+                academic bookkeeping practice as hands-on readiness.
               </p>
               <div className="sample-card__cta">
                 <a
@@ -542,143 +648,48 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="trust" className="section section--alt">
+      {/* 7. Founder Note / Trust */}
+      <section id="about" className="section section--alt">
         <div className="container">
-          <h2>Your resume deserves personal attention.</h2>
-
-          <div className="trust-matrix">
-            <article className="trust-matrix__cell">
-              <span className="quiet-icon" aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-              </span>
-              <h3>AI-assisted, personally reviewed</h3>
-              <p>
-                I use AI tools to help draft your resume, then personally review
-                and fact-check it against the details you gave me.
-              </p>
-            </article>
-
-            <article className="trust-matrix__cell">
-              <span className="quiet-icon quiet-icon--accent" aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-              </span>
-              <h3>No made-up achievements</h3>
-              <p>
-                I don&apos;t invent internships, skills, certifications or work
-                experience.
-              </p>
-            </article>
-
-            <article className="trust-matrix__cell">
-              <span className="quiet-icon quiet-icon--accent" aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </span>
-              <h3>Privacy comes first</h3>
-              <p>
-                Your information is used only to prepare and deliver your
-                resume. You can request deletion of your data and files.
-              </p>
-            </article>
-
-            <article className="trust-matrix__cell">
-              <span className="quiet-icon" aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </span>
-              <h3>Your feedback stays yours</h3>
-              <p>
-                I only show your feedback or resume with your written
-                permission.
-              </p>
-            </article>
-          </div>
-
-          <p className="section__closing">
-            <strong>
-              No false promises. No invented experience. Just a better way to
-              present what you already have.
-            </strong>
-          </p>
-        </div>
-      </section>
-
-      <section id="about" className="section">
-        <div className="container">
-          <h2>A little about the person behind ResumeHelp.</h2>
+          <p className="section-eyebrow">About the service</p>
+          <h2>Built by a student, for students across India</h2>
 
           <div className="about-editorial">
-            <div className="about-editorial__identity" aria-hidden="true">
-              <span className="about-editorial__seal">R</span>
+            <div className="about-editorial__identity">
+              <span className="about-editorial__seal" aria-hidden="true">R</span>
               <div>
                 <strong>ResumeHelp</strong>
                 <span>Student-run · Patna, Bihar, India</span>
               </div>
             </div>
-            <p className="about-editorial__quote">
-              Hi, I&apos;m ResumeHelp. I&apos;m a student myself, and I know how
-              confusing a first resume can feel. I started ResumeHelp so
-              students and freshers can get affordable, personal resume support.
-              I manage every order myself, from your first message to your final
-              resume.
-            </p>
+            <div className="about-editorial__body">
+              <p className="about-editorial__quote">
+                Hi, I&apos;m ResumeHelp. I&apos;m a student myself, and I know how
+                confusing writing your first resume can feel. I started
+                ResumeHelp so college students and freshers can get affordable,
+                personal resume support without inflated agency fees or fake
+                promises. I review and manage every order myself, from your
+                first message to your final files.
+              </p>
+              <div className="about-editorial__links">
+                <Link href="/about">Read more about ResumeHelp</Link>
+                <span aria-hidden="true">·</span>
+                <Link href="/contact">Contact support</Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="faq" className="section section--alt">
+      {/* 8. FAQ Accordion */}
+      <section id="faq" className="section">
         <div className="container faq__layout">
           <div className="faq__aside">
-            <h2>Got questions? I&apos;ve got answers.</h2>
+            <p className="section-eyebrow">Common questions</p>
+            <h2>Answers before you order</h2>
             <p className="section__intro">
-              Everything you should know about process, revisions, turnaround,
-              and privacy before placing an order.
+              Clear policies on ATS compatibility, delivery turnaround, small
+              fixes, revisions, Razorpay payments, and data privacy.
             </p>
           </div>
 
@@ -795,7 +806,7 @@ export default function HomePage() {
               <div className="accordion__body">
                 <p>
                   Standard includes resume preparation using your submitted
-                  form. Premium additionally includes a 15-20 minute personal
+                  form. Premium additionally includes a 15–20 minute personal
                   call to understand your background and career goals before I
                   prepare your resume. If you miss a call, I&apos;ll reschedule
                   once. A second missed call may delay delivery.
@@ -807,7 +818,7 @@ export default function HomePage() {
               <summary>Can I order a resume for my friends too?</summary>
               <div className="accordion__body">
                 <p>
-                  Yes! If three or more friends place eligible orders together,
+                  Yes. If three or more friends place eligible orders together,
                   you can receive a 10% group discount. Contact me before
                   submitting your order to coordinate the offer.
                 </p>
@@ -817,34 +828,36 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="order" className="section">
+      {/* 9. Final Conversion Panel */}
+      <section id="order" className="section section--alt">
         <div className="container">
           <div className="order-panel">
             <div className="order-panel__main">
-              <h2>Ready to improve your resume?</h2>
+              <p className="section-eyebrow">Get started</p>
+              <h2>Ready to improve your resume</h2>
               <p className="section__intro">
-                Choose your plan, share your details and I&apos;ll take care of
-                the rest.
+                Choose a plan, submit your details, or check your existing resume
+                for free before placing an order.
               </p>
 
               <div className="order__actions">
                 <Link href="/order" className="btn btn--primary">
-                  Choose My Resume Plan
+                  Get My Resume
                 </Link>
                 <Link href="/free-resume-check" className="btn btn--secondary">
-                  Request Free Resume Check
+                  Check My Resume Free
                 </Link>
               </div>
 
               <ul className="order__notes">
                 <li>
                   Both forms ask you to confirm your information is accurate and
-                  to agree to the <Link href="/privacy">Privacy Policy</Link>{" "}
-                  and <Link href="/terms">Terms &amp; Conditions</Link>.
+                  agree to the <Link href="/privacy">Privacy Policy</Link> and{" "}
+                  <Link href="/terms">Terms &amp; Conditions</Link>.
                 </li>
-                <li>My services are for users aged 18 or above.</li>
+                <li>Services are available for individuals aged 18 years and above.</li>
                 <li>
-                  Contact me by email:{" "}
+                  Support email:{" "}
                   <a href="mailto:ResumeHelpOfficial@proton.me">
                     ResumeHelpOfficial@proton.me
                   </a>
@@ -853,12 +866,12 @@ export default function HomePage() {
             </div>
 
             <div className="order-panel__steps">
-              <h3>How ordering works</h3>
+              <h3>Order summary checklist</h3>
               <ol className="order-steps">
-                <li>Fill the order form. It takes about 5 minutes.</li>
-                <li>Complete online payment via Razorpay (UPI, Cards, NetBanking).</li>
-                <li>I start work after payment is confirmed.</li>
-                <li>Premium only: we book your call slot on WhatsApp.</li>
+                <li>Fill out the order form (about 5 minutes).</li>
+                <li>Complete payment securely via Razorpay (UPI, Cards, NetBanking).</li>
+                <li>Preparation starts once payment is confirmed.</li>
+                <li>Premium only: confirm your 15–20 minute call slot on WhatsApp.</li>
               </ol>
             </div>
           </div>
@@ -866,9 +879,9 @@ export default function HomePage() {
       </section>
 
       <div className="mobile-sticky-cta" data-sticky-cta>
-        <a href="#plans" className="btn btn--primary">
-          View Plans
-        </a>
+        <Link href="/order" className="btn btn--primary">
+          Get My Resume
+        </Link>
       </div>
     </>
   );

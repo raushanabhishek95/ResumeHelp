@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 interface ConsentCheckboxesProps {
   infoConsent: boolean;
   privacyConsent: boolean;
@@ -52,13 +54,13 @@ export function ConsentCheckboxes({
           />
           <span>
             I have read the{" "}
-            <a
-              href="https://resumehelp.in/privacy"
+            <Link
+              href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
             >
               Privacy Notice
-            </a>
+            </Link>
             . <span className="field__required">*</span>
           </span>
         </label>

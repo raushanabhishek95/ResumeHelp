@@ -87,13 +87,29 @@ export function ResumeUploader({
             }
           }}
         >
+          <div className="uploader__dropzone-icon" aria-hidden="true">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
           <p>
             <strong>Drag and drop your resume here</strong>
           </p>
           <p className="field__hint">
             {isPdfDocxOnly
-              ? "PDF or DOCX only. Maximum size: 10 MB."
-              : "PDF, DOC or DOCX only. Maximum size: 10 MB."}
+              ? "PDF or DOCX only · Maximum size 10 MB"
+              : "PDF, DOC, or DOCX only · Maximum size 10 MB"}
           </p>
           <button
             type="button"

@@ -166,6 +166,21 @@ function clampScore(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+function isTransientGeminiError(err: unknown): boolean {
+  const errMsg = err instanceof Error ? err.message : String(err);
+  const lower = errMsg.toLowerCase();
+  return (
+    lower.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded") ||
+    lower.includes("429") ||
+    lower.includes("quota") ||
+    lower.includes("rate limit") ||
+    lower.includes("resource_exhausted")
+  );
+}
+
 function buildResumeAnalysisPrompt(params: {
   targetRole?: string;
   docxContext?: {
@@ -390,36 +405,14 @@ export async function analyzeResumeWithGemini(params: {
         );
       }
 
-      const isTransientDemand =
-        lower.includes("503") ||
-        lower.includes("unavailable") ||
-        lower.includes("high demand") ||
-        lower.includes("overloaded") ||
-        lower.includes("429") ||
-        lower.includes("quota") ||
-        lower.includes("rate limit") ||
-        lower.includes("resource_exhausted");
-
-      if (!isTransientDemand) {
+      if (!isTransientGeminiError(err)) {
         throw err;
       }
     }
   }
 
   if (lastError) {
-    const errMsg =
-      lastError instanceof Error ? lastError.message : String(lastError);
-    const lower = errMsg.toLowerCase();
-    if (
-      lower.includes("503") ||
-      lower.includes("unavailable") ||
-      lower.includes("high demand") ||
-      lower.includes("overloaded") ||
-      lower.includes("429") ||
-      lower.includes("quota") ||
-      lower.includes("rate limit") ||
-      lower.includes("resource_exhausted")
-    ) {
+    if (isTransientGeminiError(lastError)) {
       throw new GeminiRateLimitError(
         "The AI checker is experiencing high demand right now. Please wait a minute and try again."
       );

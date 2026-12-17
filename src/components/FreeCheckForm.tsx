@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ConsentCheckboxes } from "@/components/ConsentCheckboxes";
+import { GoogleMark } from "@/components/GoogleMark";
 import { ResumeUploader } from "@/components/ResumeUploader";
 import {
   type AllowedExtension,
@@ -16,7 +17,10 @@ import type {
   ResumeAnalysisReport,
   ResumeRating,
 } from "@/lib/resume-analysis-types";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import {
+  createSupabaseBrowserClient,
+  signInWithGoogleOAuth,
+} from "@/lib/supabase/browser";
 import { uploadResumeToSignedUrl } from "@/lib/upload-client";
 
 const PDF_DOCX_EXTENSIONS: readonly AllowedExtension[] = [".pdf", ".docx"];
@@ -24,29 +28,6 @@ const PDF_DOCX_EXTENSIONS: readonly AllowedExtension[] = [".pdf", ".docx"];
 interface FreeCheckFormProps {
   initialAuth: FreeCheckAuthSummary;
   initialAuthError?: string | null;
-}
-
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.73-2.47 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.03 21.15 7.21 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.03 14.02A7.18 7.18 0 0 1 4.65 12c0-.7.13-1.39.38-2.02V6.84H1.02A11.98 11.98 0 0 0 0 12c0 1.93.46 3.76 1.02 5.16l4.01-3.14Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.03 2.85 1.02 6.84l4.01 3.14c.98-2.94 3.73-5.23 6.97-5.23Z"
-      />
-    </svg>
-  );
 }
 
 function getRatingVariant(rating: ResumeRating): string {
@@ -116,16 +97,7 @@ export function FreeCheckForm({
     setAuthBusy(true);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/free-resume-check`,
-          queryParams: {
-            prompt: "select_account",
-          },
-        },
-      });
+      const { error } = await signInWithGoogleOAuth("/free-resume-check");
       if (error) {
         setFormError(
           error.message || "Could not connect to Google. Please try again."
@@ -328,6 +300,10 @@ export function FreeCheckForm({
 
   if (report) {
     const ratingClass = getRatingVariant(report.rating);
+    const radius = 46;
+    const circumference = 2 * Math.PI * radius;
+    const clampedScore = Math.max(0, Math.min(100, report.overallScore));
+    const dashOffset = circumference * (1 - clampedScore / 100);
 
     return (
       <div className="ai-report" ref={reportTopRef}>
@@ -335,11 +311,36 @@ export function FreeCheckForm({
         <div className="card ai-report__hero">
           <div className="ai-report__score-block">
             <div
-              className={`ai-score-ring ai-score-ring--${ratingClass}`}
+              className={`ai-score-gauge ai-score-gauge--${ratingClass}`}
+              role="img"
               aria-label={`Overall Resume Readiness Score: ${report.overallScore} out of 100`}
             >
-              <span className="ai-score-ring__value">{report.overallScore}</span>
-              <span className="ai-score-ring__max">/ 100</span>
+              <svg viewBox="0 0 112 112" className="ai-score-gauge__svg" aria-hidden="true">
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={radius}
+                  fill="none"
+                  stroke="rgba(15, 23, 42, 0.08)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={radius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                  transform="rotate(-90 56 56)"
+                />
+              </svg>
+              <div className="ai-score-gauge__center">
+                <span className="ai-score-ring__value">{report.overallScore}</span>
+                <span className="ai-score-ring__max">/ 100</span>
+              </div>
             </div>
 
             <div className="ai-report__summary">
@@ -353,7 +354,7 @@ export function FreeCheckForm({
               <p className="field__hint">
                 File: <strong>{report.fileName}</strong>
                 {report.assessedTargetRole
-                  ? ` • Target Role: ${report.assessedTargetRole}`
+                  ? ` · Target Role: ${report.assessedTargetRole}`
                   : ""}
               </p>
             </div>
@@ -486,7 +487,7 @@ export function FreeCheckForm({
         >
           <div className="ai-plans-cta__header">
             <h2 id="ai-report-plans-heading">
-              Want help turning this feedback into a polished resume?
+              Want help turning this feedback into a finished resume
             </h2>
             <p className="field__hint">
               Get AI-assisted drafting personally reviewed and fact-checked by
@@ -652,7 +653,10 @@ export function FreeCheckForm({
           ) : (
             <>
               <div className="form-section">
-                <h2 className="form-section__title">1. Your Details</h2>
+                <h2 className="form-section__title">
+                  <span className="form-section__step" aria-hidden="true">01</span>
+                  Your Details
+                </h2>
                 <div className="form-grid form-grid--2">
                   <div className="field">
                     <label htmlFor="free-full-name" className="field__label">
@@ -661,12 +665,11 @@ export function FreeCheckForm({
                     <input
                       id="free-full-name"
                       type="text"
-                      className={`field__input ${
-                        errors.full_name ? "field__input--error" : ""
-                      }`}
+                      className="field__input"
                       placeholder="e.g. Ananya Sharma"
                       value={fullName}
                       disabled={submitting}
+                      aria-invalid={Boolean(errors.full_name)}
                       onChange={(e) => {
                         setFullName(e.target.value);
                         if (errors.full_name) {
@@ -691,12 +694,11 @@ export function FreeCheckForm({
                     <input
                       id="free-email"
                       type="email"
-                      className={`field__input ${
-                        errors.email ? "field__input--error" : ""
-                      }`}
+                      className="field__input"
                       placeholder="you@example.com"
                       value={email}
                       disabled={submitting}
+                      aria-invalid={Boolean(errors.email)}
                       onChange={(e) => {
                         setEmail(e.target.value);
                         if (errors.email) {
@@ -721,12 +723,11 @@ export function FreeCheckForm({
                     <input
                       id="free-whatsapp"
                       type="tel"
-                      className={`field__input ${
-                        errors.whatsapp_number ? "field__input--error" : ""
-                      }`}
+                      className="field__input"
                       placeholder="+91 98765 43210"
                       value={whatsappNumber}
                       disabled={submitting}
+                      aria-invalid={Boolean(errors.whatsapp_number)}
                       onChange={(e) => {
                         setWhatsappNumber(e.target.value);
                         if (errors.whatsapp_number) {
@@ -752,12 +753,11 @@ export function FreeCheckForm({
                     <input
                       id="free-target-role"
                       type="text"
-                      className={`field__input ${
-                        errors.target_job_role ? "field__input--error" : ""
-                      }`}
+                      className="field__input"
                       placeholder="e.g. Software Developer, Data Analyst, Business Analyst"
                       value={targetJobRole}
                       disabled={submitting}
+                      aria-invalid={Boolean(errors.target_job_role)}
                       onChange={(e) => {
                         setTargetJobRole(e.target.value);
                         if (errors.target_job_role) {
@@ -795,7 +795,8 @@ export function FreeCheckForm({
 
               <div className="form-section">
                 <h2 className="form-section__title">
-                  2. Upload Your Resume <span className="field__required">*</span>
+                  <span className="form-section__step" aria-hidden="true">02</span>
+                  Upload Your Resume <span className="field__required">*</span>
                 </h2>
                 <ResumeUploader
                   file={resumeFile}
@@ -816,7 +817,10 @@ export function FreeCheckForm({
               </div>
 
               <div className="form-section">
-                <h2 className="form-section__title">3. Required Consent</h2>
+                <h2 className="form-section__title">
+                  <span className="form-section__step" aria-hidden="true">03</span>
+                  Required Consent
+                </h2>
                 <ConsentCheckboxes
                   infoConsent={infoConsent}
                   privacyConsent={privacyConsent}
@@ -863,7 +867,7 @@ export function FreeCheckForm({
                 </div>
               )}
 
-              <div className="form-submit-row">
+              <div>
                 <button
                   type="submit"
                   className="btn btn--primary btn--full"

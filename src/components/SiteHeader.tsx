@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { isGoogleAuthenticatedUser } from "@/lib/google-auth";
+import {
+  createSupabaseBrowserClient,
+  signInWithGoogleOAuth,
+} from "@/lib/supabase/browser";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -11,6 +16,8 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState<string>("");
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -30,7 +37,7 @@ export function SiteHeader() {
       }
     };
     const onResize = () => {
-      if (window.innerWidth >= 860) {
+      if (window.innerWidth >= 900) {
         setMenuOpen(false);
       }
     };
@@ -43,12 +50,30 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    try {
+      const supabase = createSupabaseBrowserClient();
+      supabase.auth.getUser().then(({ data }) => {
+        if (!active || !data.user) return;
+        if (isGoogleAuthenticatedUser(data.user) && data.user.email) {
+          setSignedInEmail(data.user.email);
+        }
+      });
+    } catch {
+      // Ignore in contexts without public Supabase env vars
+    }
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
     if (!isHome || !("IntersectionObserver" in window)) {
       setActiveHash("");
       return;
     }
 
-    const targets = ["#plans", "#samples", "#faq", "#contact"]
+    const targets = ["#features", "#plans", "#samples", "#faq"]
       .map((id) => document.querySelector(id))
       .filter((el): el is Element => Boolean(el));
 
@@ -62,12 +87,27 @@ export function SiteHeader() {
           }
         }
       },
-      { rootMargin: "-30% 0px -55% 0px" }
+      { rootMargin: "-28% 0px -56% 0px" }
     );
 
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [isHome]);
+
+  const handleHeaderSignIn = async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    try {
+      const { error } = await signInWithGoogleOAuth("/free-resume-check");
+      if (error) {
+        setAuthBusy(false);
+        window.location.href = "/free-resume-check";
+      }
+    } catch {
+      setAuthBusy(false);
+      window.location.href = "/free-resume-check";
+    }
+  };
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
@@ -114,11 +154,11 @@ export function SiteHeader() {
           <ul className="site-nav__list">
             <li>
               <Link
-                href={isHome ? "#plans" : "/#plans"}
-                className={`site-nav__link${isHome && activeHash === "#plans" ? " is-active" : ""}`}
+                href={isHome ? "#features" : "/#features"}
+                className={`site-nav__link${isHome && activeHash === "#features" ? " is-active" : ""}`}
                 onClick={() => setMenuOpen(false)}
               >
-                Plans
+                Features
               </Link>
             </li>
             <li>
@@ -128,6 +168,15 @@ export function SiteHeader() {
                 onClick={() => setMenuOpen(false)}
               >
                 Samples
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={isHome ? "#plans" : "/#plans"}
+                className={`site-nav__link${isHome && activeHash === "#plans" ? " is-active" : ""}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Pricing
               </Link>
             </li>
             <li>
@@ -148,22 +197,35 @@ export function SiteHeader() {
                 FAQ
               </Link>
             </li>
-            <li>
-              <a
-                href="#contact"
-                className={`site-nav__link${activeHash === "#contact" ? " is-active" : ""}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                Contact
-              </a>
+            <li className="site-nav__auth-item">
+              {signedInEmail ? (
+                <Link
+                  href="/free-resume-check"
+                  className="site-nav__link site-nav__account"
+                  title={`Signed in as ${signedInEmail}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span className="site-nav__status-dot" aria-hidden="true" />
+                  Account
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="site-nav__link site-nav__signin"
+                  onClick={handleHeaderSignIn}
+                  disabled={authBusy}
+                >
+                  {authBusy ? "Connecting..." : "Sign in"}
+                </button>
+              )}
             </li>
             <li className="site-nav__cta-item">
               <Link
                 href="/order"
-                className="btn btn--primary btn--sm site-nav__cta"
+                className="btn btn--primary btn--nav site-nav__cta"
                 onClick={() => setMenuOpen(false)}
               >
-                Order Resume
+                Get My Resume
               </Link>
             </li>
           </ul>

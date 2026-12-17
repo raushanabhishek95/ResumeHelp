@@ -12,3 +12,16 @@ export function createSupabaseBrowserClient() {
 
   return createBrowserClient(supabaseUrl, publishableKey);
 }
+
+export async function signInWithGoogleOAuth(nextPath = "/free-resume-check") {
+  const supabase = createSupabaseBrowserClient();
+  return supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+}

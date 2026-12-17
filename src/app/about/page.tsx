@@ -3,11 +3,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildPageMetadata, getLegalPageJsonLd } from "@/lib/seo";
 
 const ABOUT_TITLE = "About Us — Student-Run Resume Support | ResumeHelp";
+const ABOUT_DESCRIPTION =
+  "Learn about ResumeHelp, a student-founded online resume service in Patna, Bihar, India helping college students and freshers build honest, ATS-friendly resumes.";
 
 export const metadata = buildPageMetadata({
   title: ABOUT_TITLE,
-  description:
-    "Learn about ResumeHelp, a student-founded online resume service in Patna, Bihar, India helping college students and freshers build honest, ATS-friendly resumes.",
+  description: ABOUT_DESCRIPTION,
   path: "/about",
 });
 
@@ -15,7 +16,9 @@ export default function AboutPage() {
   return (
     <>
       <JsonLd
-        data={getLegalPageJsonLd(ABOUT_TITLE, "/about", "About Us")}
+        data={getLegalPageJsonLd(ABOUT_TITLE, "/about", "About Us", {
+          description: ABOUT_DESCRIPTION,
+        })}
       />
 
       <section className="section">

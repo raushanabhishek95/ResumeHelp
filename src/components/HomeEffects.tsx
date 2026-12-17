@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const REVEAL_SELECTOR = [
+  ".trust-strip",
   ".section-head",
   ".problem-ledger__item",
   ".process-step",
@@ -10,7 +11,6 @@ const REVEAL_SELECTOR = [
   ".addon-tile",
   ".group-banner",
   ".sample-card",
-  ".trust-matrix__cell",
   ".about-editorial",
   ".faq__accordion details",
   ".order-panel",

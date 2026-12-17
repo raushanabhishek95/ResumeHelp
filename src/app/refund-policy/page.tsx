@@ -4,11 +4,12 @@ import { buildPageMetadata, getLegalPageJsonLd } from "@/lib/seo";
 
 const REFUND_TITLE =
   "Refund, Cancellation & 5-Day Revision Policy | ResumeHelp";
+const REFUND_DESCRIPTION =
+  "Review ResumeHelp cancellation rules, Razorpay refund timelines, 5-day free error correction, 1 small fix (₹249), and 1 revision (₹699).";
 
 export const metadata = buildPageMetadata({
   title: REFUND_TITLE,
-  description:
-    "Review ResumeHelp's cancellation rules, Razorpay refund timelines, 5-day free error correction, 1 small fix for Student Standard (₹249), and 1 revision for Student Premium (₹699).",
+  description: REFUND_DESCRIPTION,
   path: "/refund-policy",
 });
 
@@ -19,7 +20,11 @@ export default function RefundPolicyPage() {
         data={getLegalPageJsonLd(
           REFUND_TITLE,
           "/refund-policy",
-          "Refund & Cancellation Policy"
+          "Refund & Cancellation Policy",
+          {
+            description: REFUND_DESCRIPTION,
+            dateModified: "2026-12-17",
+          }
         )}
       />
 
