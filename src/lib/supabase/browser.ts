@@ -13,12 +13,28 @@ export function createSupabaseBrowserClient() {
   return createBrowserClient(supabaseUrl, publishableKey);
 }
 
+function sanitizeNextPath(nextPath: string): string {
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return "/free-resume-check";
+  }
+  return nextPath;
+}
+
 export async function signInWithGoogleOAuth(nextPath = "/free-resume-check") {
   const supabase = createSupabaseBrowserClient();
+  const safeNext = sanitizeNextPath(nextPath);
+
+  try {
+    const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `rh_auth_next=${encodeURIComponent(safeNext)}; Path=/; Max-Age=600; SameSite=Lax${secureAttr}`;
+  } catch {
+    // Fallback cleanly if cookies are restricted
+  }
+
   return supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      redirectTo: `${window.location.origin}/auth/callback`,
       queryParams: {
         prompt: "select_account",
       },
